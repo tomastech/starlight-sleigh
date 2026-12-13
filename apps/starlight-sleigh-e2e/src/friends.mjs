@@ -117,6 +117,9 @@ export async function playFriends(browser, host, { fly, season, shot }) {
     await guest.waitForSelector('#friendName')
     await creator.tap('#refreshBoard')
     await creator.waitForSelector('#friendRows .row:only-child.me')
+    await creator.tap('#leaveBoard')
+    await creator.tap('#confirmLeave')
+    await creator.waitForSelector('#friendName')
     assert.deepEqual(errors, [])
     console.error('Decoded QR, two friends, shared flight score, reload and leave passed')
   } finally {

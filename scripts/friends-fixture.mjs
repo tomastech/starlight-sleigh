@@ -2,8 +2,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { readFile } from 'node:fs/promises'
 
 export async function createFixture() {
-  const migration = new URL('../supabase/migrations/20261213000000_friends.sql', import.meta.url)
-  const sql = await readFile(migration, 'utf8')
+  const migrations = ['20261213000000_friends.sql', '20261213172000_release_capacity.sql']
   const db = new PGlite()
   try {
     await db.exec(`
@@ -21,7 +20,10 @@ export async function createFixture() {
         insert into cron.job (jobname, schedule, command) values ($1, $2, $3) returning jobid;
       $$;
     `)
-    await db.exec(sql.replace('create extension if not exists pg_cron;', ''))
+    for (const file of migrations) {
+      const sql = await readFile(new URL('../supabase/migrations/' + file, import.meta.url), 'utf8')
+      await db.exec(sql.replace('create extension if not exists pg_cron;', ''))
+    }
     return db
   } catch (error) {
     await db.close()

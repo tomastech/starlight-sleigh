@@ -148,6 +148,32 @@ test('a join or improvement renews the idle window without refreshing the absolu
   assert.equal((await first('select rooms from sleigh_private.capacity')).rooms, 0)
 })
 
+test('all board updates and deletes qualify their rows for Supabase safe updates', async () => {
+  const { rows } = await db.query(`select prosrc from pg_proc
+    where oid in ('sleigh_private.release_rooms()'::regprocedure,
+      'public.sleigh_friends(text,text,text,text,integer)'::regprocedure)`)
+  assert.equal(rows.length, 2)
+  const { command } = await first('select command from cron.job')
+  for (const sql of [...rows.map((row) => row.prosrc), command]) {
+    const writes = sql.match(/\b(?:update|delete from)\s+(?:sleigh_private|cron)\.[^;]+/gi)
+    assert.ok(writes?.length)
+    for (const write of writes) assert.match(write, /\bwhere\b/i)
+  }
+})
+
+test('the last leave rolls back if the capacity counter cannot be decremented', async () => {
+  const board = await create()
+  await db.exec('update sleigh_private.capacity set rooms = 0')
+  try {
+    await assert.rejects(rpc('leave', pilot, board.room), /Invalid board count/)
+    assert.deepEqual(await rpc('read', pilot, board.room), board)
+  } finally {
+    await db.exec('update sleigh_private.capacity set rooms = 1')
+  }
+  assert.deepEqual(await rpc('leave', pilot, board.room), { left: true })
+  assert.equal((await first('select rooms from sleigh_private.capacity')).rooms, 0)
+})
+
 test('a full board stores only 16 best scores in a bounded row', async () => {
   const { room } = await rpc('create', pilot, null, 'ABCDEFGHIJKL')
   for (let i = 0; i < 16; i++) {

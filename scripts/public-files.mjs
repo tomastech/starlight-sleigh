@@ -34,6 +34,7 @@ const rootFiles = [
   'package-lock.json',
   'package.json',
   'supabase/migrations/20261213000000_friends.sql',
+  'supabase/migrations/20261213172000_release_capacity.sql',
   'tsconfig.base.json',
 ]
 
