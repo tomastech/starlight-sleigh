@@ -16,9 +16,14 @@ export async function playFriends(browser, host, { fly, season, shot }) {
   const endpoint = host + 'rest/v1/rpc/sleigh_friends'
   const requests = []
   const errors = []
+  const ci = process.env.CI === 'true'
   async function pilot(width, height) {
-    const page = await browser.newPage({ viewport: { width, height }, hasTouch: true })
-    if (process.env.CI === 'true') page.setDefaultTimeout(90000)
+    const page = await browser.newPage({
+      viewport: { width, height },
+      deviceScaleFactor: ci ? 0.5 : 1,
+      hasTouch: true,
+    })
+    if (ci) page.setDefaultTimeout(90000)
     await page.clock.setFixedTime(season)
     page.on('pageerror', (e) => errors.push(e.message))
     await page.route(/^https?:/, async (route) => {
@@ -57,6 +62,7 @@ export async function playFriends(browser, host, { fly, season, shot }) {
     assert.ok(!link.includes(requests[0].p_player))
     await shot(creator, 'friends-invite')
     await creator.tap('#invite')
+    await creator.goto('about:blank')
     await guest.goto(host)
     await guest.waitForSelector('#loading', { state: 'hidden' })
     await guest.goto(link)
@@ -79,27 +85,17 @@ export async function playFriends(browser, host, { fly, season, shot }) {
     assert.equal(requests[2].p_action, 'join')
     assert.notEqual(requests[0].p_player, requests[2].p_player)
     assert.match(await guest.textContent('#friendRows .me'), /Snow/)
-    await creator.tap('#refreshBoard')
-    await creator.waitForSelector('#friendRows .row:nth-child(2)')
-    assert.match(await creator.textContent('#friendRows .me'), /Cocoa/)
     await guest.click('#close')
-    const [flight, response] = await Promise.all([
-      fly(guest),
+    const [response, flight] = await Promise.all([
       guest.waitForResponse(
         (r) => r.url() === endpoint && r.request().postDataJSON().p_action === 'score',
       ),
+      fly(guest),
     ])
     assert.ok(flight.score > 0 && response.ok())
     await guest.waitForSelector('#game[data-mode="over"]')
     const score = await guest.textContent('#runScore')
     assert.equal(response.request().postDataJSON().p_score, Number(score))
-    await creator.tap('#refreshBoard')
-    await creator.waitForFunction(
-      (value) => document.querySelector('#friendRows .row span:last-child')?.textContent === value,
-      score,
-    )
-    assert.match(await creator.textContent('#friendRows .row:first-child'), /Snow/)
-    await shot(creator, 'friends-board')
     await guest.click('#again')
     await guest.waitForSelector('#game[data-mode="over"]')
     assert.equal(requests.filter((r) => r.p_action === 'score').length, 1)
@@ -108,6 +104,14 @@ export async function playFriends(browser, host, { fly, season, shot }) {
     await guest.click('#leaders')
     await guest.waitForSelector('#friendRows .row.me:first-child')
     assert.equal(await guest.textContent('#friendRows .me span:last-child'), score)
+    await creator.goto(host)
+    await creator.waitForSelector('#loading', { state: 'hidden' })
+    await creator.tap('#leaders')
+    await creator.waitForSelector('#friendRows .row:nth-child(2)')
+    assert.match(await creator.textContent('#friendRows .me'), /Cocoa/)
+    assert.match(await creator.textContent('#friendRows .row:first-child'), /Snow/)
+    assert.equal(await creator.textContent('#friendRows .row:first-child span:last-child'), score)
+    await shot(creator, 'friends-board')
     await guest.click('#leaveBoard')
     await guest.click('#confirmLeave')
     await guest.waitForSelector('#friendName')
