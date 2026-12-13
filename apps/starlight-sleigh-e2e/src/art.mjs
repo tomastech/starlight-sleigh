@@ -48,6 +48,7 @@ try {
   await checkStarlight('renew')
   await checkStarlight('expire')
   await checkStarlight('crash')
+  await checkScenery()
 } finally {
   await browser.close()
 }
@@ -137,6 +138,69 @@ async function checkStarlight(scenario) {
         .evaluate((bar) => bar.getBoundingClientRect().width > bar.offsetWidth * 0.9),
     )
   }
+  assert.deepEqual(errors, [])
+  await page.close()
+}
+
+async function checkScenery() {
+  const page = await browser.newPage({
+    viewport: { width: 960, height: 540 },
+    offline: true,
+    reducedMotion: 'reduce',
+  })
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  await page.clock.install({ time: new Date(2026, 11, 13, 16, 5, 44) })
+  await page.clock.pauseAt(new Date(2026, 11, 13, 16, 5, 45))
+  await page.addInitScript(() => {
+    Math.random = () => 0.5
+    let settings
+    Object.defineProperty(globalThis, 'STARLIGHT_CONFIG', {
+      get: () => settings,
+      set: (config) => {
+        settings = { ...config, gravity: 0, flapForce: 0, initialSpeed: 120, maxSpeed: 120 }
+      },
+    })
+  })
+  await page.goto(pathToFileURL(resolve('Starlight Sleigh.html')).href)
+  await page.waitForSelector('#loading', { state: 'hidden' })
+  await page.keyboard.press('Space')
+  const sky = async (name) => {
+    await page.screenshot({ path: 'test-results/' + name + '.png' })
+    const pixels = await page.screenshot({ clip: { x: 0, y: 190, width: 960, height: 25 } })
+    return page.evaluate(async (png) => {
+      const strip = await createImageBitmap(
+        new Blob([Uint8Array.fromBase64(png)], { type: 'image/png' }),
+      )
+      const { width, height } = strip
+      const context = new OffscreenCanvas(width, height).getContext('2d')
+      context.drawImage(strip, 0, 0)
+      const { data } = context.getImageData(0, 0, width, height)
+      let sum = 0
+      for (let i = 0; i < data.length; i += 4) sum += data[i + 1] - data[i]
+      return sum / (width * height)
+    }, pixels.toString('base64'))
+  }
+  const advance = async (frames) => {
+    for (let i = 0; i < frames; i++) await page.clock.fastForward(50)
+    assert.equal(await page.locator('#game').getAttribute('data-mode'), 'run')
+  }
+  await advance(2)
+  assert.ok((await sky('zermatt')) > 15)
+  await advance(10)
+  assert.ok((await sky('marrakech')) < -15)
+  await advance(30)
+  await sky('kyoto')
+  await page.keyboard.press('p')
+  const village = () => page.screenshot({ clip: { x: 0, y: 390, width: 960, height: 150 } })
+  const paused = await village()
+  await page.clock.fastForward(2000)
+  assert.ok(paused.equals(await village()))
+  await page.keyboard.press('p')
+  await advance(80)
+  assert.ok((await sky('alps-return')) > 15)
   assert.deepEqual(errors, [])
   await page.close()
 }

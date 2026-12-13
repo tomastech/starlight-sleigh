@@ -1,4 +1,9 @@
 import * as THREE from 'three'
+import { regionalHouse } from './architecture.js'
+import { bridge } from './railway.js'
+import { route, wrappedX } from './route.js'
+import { stationSign } from './station-sign.js'
+import { skyline } from './skyline.js'
 
 const tau = Math.PI * 2
 const snow = 0xe9e9d8
@@ -326,7 +331,8 @@ function windowBox(b, x, y, z, w, h, detail) {
   } else glow(x, y, z + 0.07, h * 1.59, 0xff791c, 0.697)
 }
 
-function house(b, x, y, z, w, peak, angle, detail) {
+function house(b, style, x, y, z, w, peak, angle, detail) {
+  if (style !== 'chalet') return regionalHouse(b, style, x, y, z, w, peak, angle, detail)
   const { move, face, pane, line, block, glow, circle, random } = b
   move(x, y, z, angle)
   const color = [0x9b3445, 0x386685, 0x954443, 0x295a6a, 0x623960, 0xac6051][Math.floor(random() * 6)]
@@ -538,31 +544,6 @@ function valley(b) {
   }
 }
 
-function bridge(b) {
-  const { move, face, pane } = b
-  move(0, 0, 0)
-  for (let j = 0; j < 5; j++) {
-    const x = (j - 2) * 2.4
-    const arc = (i, r) => [
-      x - Math.cos((i * Math.PI) / 12) * r,
-      -3.78 + Math.sin((i * Math.PI) / 12) * r,
-      0.01,
-    ]
-    for (let i = 0; i < 12; i++) {
-      const a = arc(i, 0.989),
-        d = arc(i + 1, 0.989)
-      face(0x23356c, 1, [a, d, [d[0], -2.638, 0], [a[0], -2.638, 0]])
-      face(i % 2 ? 0x4c5791 : 0x586299, 1, [arc(i, 0.883), arc(i + 1, 0.883), d, a])
-    }
-    for (const s of [-1, 1]) {
-      pane(x + s * 1.042, -3.946, 0, 0.316, 2.483, 0x273971)
-      pane(x + s * 0.94, -3.781, 0.011, 0.133, 0.178, 0x586299)
-    }
-  }
-  pane(0, -2.66, 0.018, 12, 0.177, 0x38467a)
-  pane(0, -2.594, 0.027, 12, 0.06, snow)
-}
-
 function express(b) {
   const { pane, block, circle, glow, move } = b
   move(0, -2.56, 0.22)
@@ -635,11 +616,12 @@ function lamps(b) {
   }
 }
 
-function town(b, i) {
+function town(b, style, i) {
   for (let j = 0; j < 6; j++) {
     const peak = 0.84 + b.random() * 0.851
     house(
       b,
+      style,
       (j - 2.5) * 2,
       -4.93 + b.random() * 0.617,
       -0.3,
@@ -649,28 +631,32 @@ function town(b, i) {
       0,
     )
   }
+  if (style === 'station') return
   for (let j = 0; j < 6; j++) pine(b, (j - 2.65) * 2, -5.97, 0.63, 2.31 + b.random() * 1.22, false, 0)
-  if (i % 2) tower(b, 4.161, -1.991, 1.14, 0.86)
+  if (style === 'chalet' && i === 0) tower(b, -2.1, -1.991, 1.14, 0.86)
 }
 
-function cottages(b, i) {
+function cottages(b, style, i) {
   for (let j = 0; j < 4; j++) {
     const w = 2.42 + b.random() * 0.782,
       peak = 1.28 + b.random() * 0.908
     const y = -5.04 - b.random() * 1.424
-    house(b, (j - 1.5) * 3, y, -0.195 * (j % 2), w, peak, j % 2 ? 0.471 : -0.379, 1)
+    house(b, style, (j - 1.5) * 3, y, -0.195 * (j % 2), w, peak, j % 2 ? 0.471 : -0.379, 1)
   }
+  if (style === 'station') return
   pine(b, -0.118, -7.35, 0.73, 3.48 + b.random())
-  pine(b, i % 2 ? -3.1 : 5.85, -7.35, 0.671, 3.72 + b.random() * 0.96)
+  if (style === 'chalet' || style === 'tiled')
+    pine(b, i % 2 ? -3.1 : 5.85, -7.35, 0.671, 3.72 + b.random() * 0.96)
 }
 
-function foreground(b, i) {
+function foreground(b, style, i) {
   const offset = i === 0 ? 1 : -1
-  house(b, 0.069, -8.01, -0.23, 3.96, 2.25, 0.25 * offset, 1)
-  house(b, -4.965, -7.97, -0.19, 3.66, 1.88, -0.34, 1)
+  house(b, style, 0.069, -8.01, -0.23, 3.96, 2.25, 0.25 * offset, 1)
+  house(b, style, -4.965, -7.97, -0.19, 3.66, 1.88, -0.34, 1)
+  if (style === 'station') return house(b, style, 4, -7.68, 0.12, 3.9, 2.29, -0.23, 1)
   pine(b, 4.096, -8.13, 0.124, 4.092, true)
   pine(b, -2.772, -8.22, 0.119, 3.716)
-  if (i !== 0) pine(b, -1.15, -7.81, 0.272, 5.78, true)
+  if (i !== 0 && style === 'chalet') pine(b, -1.15, -7.81, 0.272, 5.78, true)
 }
 
 export function createVillage(scene) {
@@ -682,34 +668,69 @@ export function createVillage(scene) {
   }
   const mats = materials(uniforms)
   const tiles = []
-  function layer(z, rate, fn, offset = 0) {
-    for (let i = -2; i <= 2; i++) {
-      const b = batch(scene, mats, Math.floor(1131 + i * 51 - z * 928), z)
-      fn(b, i)
-      const group = b.finish()
-      tiles.push({ group, x: i * 12 + offset, rate: rate / group.scale.x })
+  function layer(z, perLeg, draw, key, variants = 1, offset = 0) {
+    const span = 12 * perLeg
+    const templates = new Map()
+    for (const [stop, place] of route.entries()) {
+      for (let i = 0; i < perLeg; i++) {
+        const style = key ? place[key] : ''
+        const id = style + ':' + (i % variants)
+        let group = templates.get(id)
+        if (group) {
+          group = group.clone()
+          scene.add(group)
+        } else {
+          const b = batch(scene, mats, Math.floor(1131 + i * 51 - z * 928), z)
+          draw(b, style, i)
+          group = b.finish()
+          templates.set(id, group)
+        }
+        const x = stop * span + (i - (perLeg - 1) / 2) * 12 + offset
+        tiles.push({ group, x, span })
+      }
     }
   }
-  layer(-27, 0.232, valley)
-  layer(-19, 0.326, bridge)
-  layer(-12, 0.462, town)
-  layer(-5.3, 0.725, cottages)
-  layer(-2.51, 0.85, foreground)
-  layer(-1.28, 0.884, lamps, 2.726)
+  layer(-27, 1, valley)
+  layer(-19, 1, bridge, 'rail')
+  layer(-12, 2, town, 'house', 2)
+  layer(-5.3, 3, cottages, 'house', 3)
+  layer(-2.51, 4, foreground, 'house', 2)
+  layer(-1.28, 4, lamps, null, 1, 2.726)
+  const signs = []
+  for (const [i, place] of route.entries()) {
+    if (place.landmark) {
+      const b = batch(scene, mats, 115 + i, -15.6)
+      skyline[place.landmark](b)
+      tiles.push({ group: b.finish(), x: i * 18 + 3.9, span: 18 })
+    }
+    const group = stationSign(batch(scene, mats, i, -1.95), place)
+    signs.push(group)
+    tiles.push({ group, x: i * 30 + 5.6, span: 30 })
+  }
   const locomotive = batch(scene, mats, 439, -19)
   express(locomotive)
   const train = locomotive.finish()
+  const trains = [train, train.clone(), train.clone()]
+  scene.add(trains[1], trains[2])
   return {
-    update(t, _dt, state) {
+    update(t, { journey, dawn, heroX, heroY, scale, aspect }) {
+      const { progress } = journey
       uniforms.time.value = t
-      uniforms.dawn.value = state.dawn
-      uniforms.lightX.value = 2.726 * 1.064 - state.distance * 0.884
-      uniforms.sleigh.value.set(state.heroX, state.heroY)
-      for (const { group, x, rate } of tiles) {
-        group.position.x = (30 - ((30 - x + state.distance * rate) % 60)) * group.scale.x
+      uniforms.dawn.value = dawn
+      uniforms.lightX.value = (2.726 - progress * 48) * 1.064
+      uniforms.sleigh.value.set(heroX, heroY)
+      for (const sign of signs) sign.scale.x = sign.scale.y = sign.scale.z * (0.45 + 0.55 * scale)
+      for (const { group, x, span } of tiles) {
+        const local = wrappedX(x - progress * span, route.length * span)
+        group.visible = Math.abs(local) < 11 + 10 * aspect
+        group.position.x = local * group.scale.z
       }
-      const trainPos = 8.05 + t * 1.46 - (state.distance * 0.326) / train.scale.x
-      train.position.x = (((((trainPos + 24) % 54) + 54) % 54) - 24) * train.scale.x
+      const trainPos = 8.05 + t * 2.92 - progress * 12
+      const trackLength = 12 * route.length
+      for (const [i, engine] of trains.entries()) {
+        const x = trainPos + (i * trackLength) / trains.length
+        engine.position.x = wrappedX(x, trackLength) * engine.scale.x
+      }
     },
   }
 }

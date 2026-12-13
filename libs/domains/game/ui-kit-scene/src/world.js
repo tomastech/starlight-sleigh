@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { createSky } from './sky.js'
 import { createVillage } from './village.js'
+import { crossing } from './route.js'
 import { createEffects } from './effects.js'
 import { createHero } from './hero.js'
 import { lightRig } from './finish.js'
@@ -151,8 +152,8 @@ export function createWorld(world, overlay) {
     const titleY = (aspect < 0.69 ? -0.02 : -0.44) + Math.sin(t * 1.52) * 0.137
     const heroX = mix(titleX, center, fly)
     const heroY = mix(titleY, mix(f.altitude, -5.24, death), fly)
-    const fast = playing ? f.speed : idle ? 0.41 : finale ? 0.18 : 0
-    distance += dt * fast * scale
+    if (playing) distance += dt * f.speed * scale
+    const journey = crossing(distance)
     dawn = approach(dawn, finale ? 1 : 0, finale ? 2.45 : 5, dt)
     near = Math.max(0, near - 2.85 * dt)
     shake *= Math.exp(-dt * 9)
@@ -170,8 +171,8 @@ export function createWorld(world, overlay) {
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
     const pix = h / (40 * Math.tan((camera.fov * Math.PI) / 360))
-    sky(t, aspect, camera.position.y, distance, dawn)
-    village.update(t, dt, { distance, idle, dawn, heroX, heroY })
+    sky(t, aspect, camera.position.y, journey, dawn)
+    village.update(t, { journey, dawn, heroX, heroY, scale, aspect })
     gates.update(t, dt, {
       visible: !idle && !finale,
       scale,

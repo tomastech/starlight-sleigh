@@ -14,6 +14,8 @@ Share the game link to send friends straight to the starting line. Share the [te
 
 Tap the sky, click or press Space to climb. Let the sleigh fall between boosts. Press P or Escape to pause or resume. The game also pauses when the window loses focus. After landing, press Space or select **Fly Again**.
 
+Look for station signs along the railway. The route takes you from Zermatt through 12 places on all seven continents and back to the Alps. It continues across retries until you reload the game.
+
 | Action                          |  Points |
 | ------------------------------- | ------: |
 | Clear a gate                    |       1 |
@@ -93,16 +95,16 @@ npx --no-install playwright install chromium webkit firefox
 npm run check
 ```
 
-| Command                | Scope                                                                                     |
-| ---------------------- | ----------------------------------------------------------------------------------------- |
-| `npm run format:check` | Check formatting. Use `npm run format` to apply changes.                                  |
-| `npm run lint`         | Enforce Nx scope, layer and public import rules. Check JavaScript source for comments.    |
-| `npm run typecheck`    | Check JavaScript in the flight, season and shared math libraries with TypeScript.         |
-| `npm test`             | Test game rules, storage, animation, trail placement and release safeguards.              |
-| `npm run e2e`          | Build, measure audio, check ten screen sizes and play both versions.                      |
-| `npm run art`          | Capture the title and flight in Chromium. Check pickup effects, Surge and reduced motion. |
-| `npm run privacy`      | Screen the current source, site and standalone file after a build.                        |
-| `npm run package`      | Rebuild, screen the files and create the source and web ZIPs.                             |
+| Command                | Scope                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| `npm run format:check` | Check formatting. Use `npm run format` to apply changes.                               |
+| `npm run lint`         | Enforce Nx scope, layer and public import rules. Check JavaScript source for comments. |
+| `npm run typecheck`    | Check JavaScript in the flight, season and shared math libraries with TypeScript.      |
+| `npm test`             | Test game rules, storage, animation, trail placement and release safeguards.           |
+| `npm run e2e`          | Build, measure audio, check ten screen sizes and play both versions.                   |
+| `npm run art`          | Check the title, scenery loop, pickups, Surge and reduced motion in Chromium.          |
+| `npm run privacy`      | Screen the current source, site and standalone file after a build.                     |
+| `npm run package`      | Rebuild, screen the files and create the source and web ZIPs.                          |
 
 `npm run check` runs formatting, lint, type checks, tests, browser checks and privacy screening. `npm run test:browser` also runs the browser suite. Use `BROWSERS=chromium` to limit gameplay checks. Audio and layout use Chromium. Use `CAPTURE=1` to keep screenshots in `test-results/`.
 

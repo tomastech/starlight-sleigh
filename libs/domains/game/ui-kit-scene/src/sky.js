@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { mix } from '@sleigh/util-math'
+import { route } from './route.js'
 
 export function seeded(seed) {
   return () => {
@@ -87,6 +89,10 @@ export function createSky(scene) {
   const uniforms = {
     noiseMap: { value: noise },
     peakMap: { value: mountains(52) },
+    twilight: { value: new T.Color() },
+    ribbon: { value: new T.Color() },
+    sunset: { value: new T.Color() },
+    relief: { value: 1 },
     t: { value: 0 },
     shift: { value: 0 },
     aspect: { value: 1 },
@@ -101,7 +107,8 @@ export function createSky(scene) {
     fragmentShader: `
     varying vec2 v;
     uniform sampler2D noiseMap,peakMap;
-    uniform float t,shift,aspect,dawn,cam;
+    uniform float t,shift,aspect,dawn,cam,relief;
+    uniform vec3 twilight,ribbon,sunset;
     float noise2(vec2 uv){return texture2D(noiseMap,uv/256.).r;}
     float cloud(vec2 p){return noise2(p)*.5+noise2(p*2.15)*.27+noise2(p*4.5)*.16+noise2(p*10.)*.07;}
     float band(vec2 p,float a,float k,float w){
@@ -124,9 +131,9 @@ export function createSky(scene) {
     void main(){
       vec2 p=vec2((v.x-.5)*aspect,v.y+cam);
       float h=p.y;
-      vec3 night=mix(vec3(.15,.43,.47),vec3(.014,.059,.107),smoothstep(.45,.84,h));
+      vec3 night=mix(twilight,vec3(.014,.059,.107)+twilight*.046,smoothstep(.45,.84,h));
       night+=vec3(.067,.093,.072)*exp(-abs(h-.54)*7.);
-      night=mix(night,vec3(1.,.717,.443),1.-smoothstep(.297,.518,h));
+      night=mix(night,sunset,1.-smoothstep(.297,.518,h));
       vec3 morning=mix(vec3(1.,.76,.49),vec3(.21,.56,.8),smoothstep(.25,1.03,h));
       morning+=vec3(.16,.06,.12)*exp(-abs(h-.53)*6.);
       vec3 col=mix(night,morning,dawn);
@@ -134,7 +141,7 @@ export function createSky(scene) {
       float a=band(p,.65,.76,9.);
       float b=band(p,.56,1.66,13.);
       float intensity=smoothstep(.3,.72,n+.17)*(.41+.5*smoothstep(.12,.6,abs(p.x)));
-      col+=mix(vec3(.074,.36,.25),vec3(.046,.13,.29),smoothstep(.54,.89,n+.22*sin(p.x*6.+t*.11)))*(a+.33*b)*intensity*(1.-dawn*.87);
+      col+=mix(ribbon,vec3(.046,.13,.29),smoothstep(.54,.89,n+.22*sin(p.x*6.+t*.11)))*(a+.33*b)*intensity*(1.-dawn*.87);
       col+=vec3(.035,.076,.076)*smoothstep(.19,.8,n)*smoothstep(.43,.64,h);
       float dust=stars(p,36.,11.)+stars(p,14.,2.)*1.17+stars(p,81.,28.)*.55;
       col+=vec3(1.,.928,.69)*dust*1.64*smoothstep(.39,.6,h)*(1.-dawn*.82);
@@ -151,7 +158,9 @@ export function createSky(scene) {
       float clouds=cloud(p*vec2(3.2,17.)+vec2(t*.03,23.));
       float mist=smoothstep(.39,.72,clouds)*(1.-smoothstep(.37,.69,h));
       col=mix(col,mix(vec3(.74,.725,.62),vec3(1.,.9,.78),dawn)+vec3(.18,.13,.06)*smoothstep(.44,.58,clouds),mist*.55);
-      vec4 peaks=texture2D(peakMap,vec2(p.x*.408+shift,1.-(0.52-h)/.41));
+      float ridge=.31+(h-.31)/relief;
+      vec4 peaks=texture2D(peakMap,vec2(p.x*.408+shift,1.-(.52-ridge)/.41));
+      peaks.rgb=mix(peaks.rgb,twilight,.29)+sunset*.09;
       col=mix(col,mix(peaks.rgb,peaks.rgb*vec3(1.05,1.08,1.2)+vec3(.19,.13,.02),dawn),peaks.a);
       col*=1.-.24*pow(length(v-.5)*1.41,3.);
       gl_FragColor=sRGBTransferEOTF(vec4(clamp(col,0.,1.),1.));
@@ -162,11 +171,21 @@ export function createSky(scene) {
   mesh.frustumCulled = false
   mesh.renderOrder = -9999
   scene.add(mesh)
-  return (time, aspect, y, distance, dawn) => {
+  const target = new T.Color()
+  function tint(uniform, a, b, weight) {
+    uniform.value
+      .setHex(a, T.LinearSRGBColorSpace)
+      .lerp(target.setHex(b, T.LinearSRGBColorSpace), weight)
+  }
+  return (time, aspect, y, { progress, from, to, blend }, dawn) => {
     uniforms.t.value = time
     uniforms.aspect.value = aspect
     uniforms.dawn.value = dawn
     uniforms.cam.value = y * 0.014
-    uniforms.shift.value = distance * 0.0022 + 0.45
+    uniforms.shift.value = progress / route.length + 0.45
+    uniforms.relief.value = mix(from.relief, to.relief, blend)
+    tint(uniforms.twilight, from.sky, to.sky, blend)
+    tint(uniforms.ribbon, from.glow, to.glow, blend)
+    tint(uniforms.sunset, from.sunset, to.sunset, blend)
   }
 }
