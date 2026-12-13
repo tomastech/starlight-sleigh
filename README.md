@@ -1,6 +1,6 @@
 # Starlight Sleigh · Race to Christmas
 
-**[Play the game](https://tomastech.github.io/starlight-sleigh/)** · [Watch the 20-second teaser](https://tomastech.github.io/starlight-sleigh/teaser.html) · [Download for offline play](https://github.com/tomastech/starlight-sleigh/releases/download/v1.1.0/Starlight-Sleigh.html)
+**[Play the game](https://tomastech.github.io/starlight-sleigh/)** · [Watch the 20-second teaser](https://tomastech.github.io/starlight-sleigh/teaser.html) · [Download for offline play](https://github.com/tomastech/starlight-sleigh/releases/latest/download/Starlight-Sleigh.html)
 
 [![Santa, three kittens and a reindeer fly over a snowy village. Play Starlight Sleigh.](media/starlight-sleigh.jpg)](https://tomastech.github.io/starlight-sleigh/)
 
@@ -21,11 +21,11 @@ Tap the sky, click or press Space to climb. Let the sleigh fall between boosts. 
 | Collect a golden bell           |       3 |
 | Collect a red ornament          |       5 |
 
-Collect a pickup at three consecutive gates to trigger a five-second Starlight Surge. It attracts pickups and doubles the gate point. The near-miss bonus stays at two.
+Each pickup bursts into stars and shows the points you earned. Collect a pickup at three consecutive gates to trigger a five-second Starlight Surge. A trail of pink, gold and blue light follows your flight. Surge attracts pickups and doubles the gate point. The near-miss bonus stays at two.
 
 Use **Leaderboard** to choose a display name for your keepsake. The North Pole board includes one local player and nine simulated rivals. The browser stores your name, best score and rival progress for each season. The sound setting persists across seasons. Private windows, blocking storage, clearing browser data or moving the offline file can affect saved progress. The offline file and a hosted copy use separate storage.
 
-## Race friends in 1.1.0
+## Race friends
 
 On a connected site, open **Leaderboard → Friends**. Choose a nickname using 1–12 letters A–Z or digits. Skip your real name. Select **Create board**, then **Invite**. Friends scan the QR code or open the link, choose their own nicknames and select **Join board**. Keep the link within your group. Anyone with it can join while a place is available. Each board has room for 16 players.
 
@@ -93,16 +93,16 @@ npx --no-install playwright install chromium webkit firefox
 npm run check
 ```
 
-| Command                | Scope                                                                                  |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| `npm run format:check` | Check formatting. Use `npm run format` to apply changes.                               |
-| `npm run lint`         | Enforce Nx scope, layer and public import rules. Check JavaScript source for comments. |
-| `npm run typecheck`    | Check JavaScript in the flight, season and shared math libraries with TypeScript.      |
-| `npm test`             | Test game rules, storage, animation, trail placement and release safeguards.           |
-| `npm run e2e`          | Build, measure audio, check ten screen sizes and play both versions.                   |
-| `npm run art`          | Capture the title and flight in Chromium and measure the title frame rate.             |
-| `npm run privacy`      | Screen the current source, site and standalone file after a build.                     |
-| `npm run package`      | Rebuild, screen the files and create the source and web ZIPs.                          |
+| Command                | Scope                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run format:check` | Check formatting. Use `npm run format` to apply changes.                                  |
+| `npm run lint`         | Enforce Nx scope, layer and public import rules. Check JavaScript source for comments.    |
+| `npm run typecheck`    | Check JavaScript in the flight, season and shared math libraries with TypeScript.         |
+| `npm test`             | Test game rules, storage, animation, trail placement and release safeguards.              |
+| `npm run e2e`          | Build, measure audio, check ten screen sizes and play both versions.                      |
+| `npm run art`          | Capture the title and flight in Chromium. Check pickup effects, Surge and reduced motion. |
+| `npm run privacy`      | Screen the current source, site and standalone file after a build.                        |
+| `npm run package`      | Rebuild, screen the files and create the source and web ZIPs.                             |
 
 `npm run check` runs formatting, lint, type checks, tests, browser checks and privacy screening. `npm run test:browser` also runs the browser suite. Use `BROWSERS=chromium` to limit gameplay checks. Audio and layout use Chromium. Use `CAPTURE=1` to keep screenshots in `test-results/`.
 

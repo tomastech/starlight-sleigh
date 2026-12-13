@@ -305,6 +305,10 @@ function sprite(kind) {
   })
 }
 
+export function pickupHeight(gate, time) {
+  return gate.itemY + Math.sin(time * 3 + gate.index) * 0.1
+}
+
 export function createGates(scene) {
   const group = new THREE.Group()
   group.visible = false
@@ -380,7 +384,7 @@ export function createGates(scene) {
         star(x + i * 0.29 * scale, top + 0.29, 0.6 * scale, glimmer, glimmer, 1)
       }
       if (gate.taken) continue
-      const y = gate.itemY + Math.sin(time * 3 + gate.index) * 0.1
+      const y = pickupHeight(gate, time)
       const sway = 0.21 * Math.sin(beat)
       const width = 0.91 + 0.09 * scale
       const pickup = gate.ornament ? ruby : jingle

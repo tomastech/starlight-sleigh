@@ -103,13 +103,14 @@ export function startGame() {
   function feedback(msg) {
     label('message', msg)
     $('message').style.opacity = 1
-    $('score').animate?.([{ scale: 1.24 }, { scale: 1 }], { duration: 225 })
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      $('score').animate?.([{ scale: 1.24 }, { scale: 1 }], { duration: 225 })
     clearTimeout(feedbackTimer)
     feedbackTimer = setTimeout(() => ($('message').style.opacity = 0), 740)
   }
   function event(action, g, points) {
     sound.play(action)
-    world.event(action, flight)
+    world.event(action, flight, g, points)
     if (action === 'crash') {
       mode('crash')
       const record = submitFlight()
@@ -120,7 +121,10 @@ export function startGame() {
         'North Pole rank  #' + season.result().rank + ' of 10'
     }
     if (action === 'near') feedback('Near miss!')
-    if (action === 'collect') feedback((g.ornament ? 'Starlight' : 'Jingle bell') + '  +' + points)
+    if (action === 'collect') {
+      const item = g.ornament ? 'Red ornament' : 'Jingle bell'
+      feedback(flight.streak > 1 ? flight.streak + ' in a row!' : item)
+    }
     if (action === 'pass' && g.near) feedback('Close call  +' + points)
     if (action === 'pass' || action === 'collect' || action === 'surge') updateScore()
   }

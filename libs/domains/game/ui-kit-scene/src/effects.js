@@ -1,4 +1,6 @@
 import { seeded } from './sky.js'
+import { drawPickup } from './pickups.js'
+import { createSurge } from './surge.js'
 import { clamp, smooth } from '@sleigh/util-math'
 
 function brush(color, flare = false) {
@@ -53,6 +55,8 @@ export function createEffects(canvas) {
     phase: rand() * Math.PI * 2,
   }))
   const pool = Array.from({ length: 830 }, () => ({ life: 0 }))
+  const pickups = []
+  const surge = createSurge(p, dot, glitter)
   const strands = new Float32Array(49)
   let next = 0,
     w = 1,
@@ -72,6 +76,9 @@ export function createEffects(canvas) {
     if (alpha <= 0) return
     p.globalAlpha = Math.min(alpha, 1)
     p.drawImage(brushes[color], x - size * 0.5, y - size * 0.5, size, size)
+  }
+  function collect(x, y, ornament, points) {
+    pickups.push({ x: x / w, y: y / h, ornament, points, age: 0, phase: rand() * Math.PI * 2 })
   }
   function burst(x, y, n, type) {
     const c = (rand() * 6) | 0
@@ -100,14 +107,14 @@ export function createEffects(canvas) {
       q.type = type
     }
   }
-  function trail(t, { x, y, slope, size, magic, near, idle }) {
+  function trail(t, { x, y, slope, size, near, idle }) {
     const length = idle ? x + 100 : Math.min(size * 2.7, w * 0.48)
     const drop = size * (idle ? 0.185 : 0.15)
     const bend = size * 0.14
     p.globalCompositeOperation = 'lighter'
     const grad = p.createLinearGradient(x - length, 0, x, 0)
     grad.addColorStop(0, '#ffb84900')
-    grad.addColorStop(0.5, magic ? '#8fffffbc' : '#ffb633ad')
+    grad.addColorStop(0.5, '#ffb633ad')
     grad.addColorStop(1, '#ffeb91f5')
     p.fillStyle = grad
     const base = (a) => {
@@ -139,39 +146,18 @@ export function createEffects(canvas) {
       const v = base(a) + (f.y + Math.sin(f.phase + t * 1.8) * 0.16) * spread
       const glow = 0.5 + 0.5 * Math.sin(t * 4 + f.phase)
       const r = (f.s > 0.87 ? size * 0.06 : size * 0.023) * (0.32 + glow * 0.84)
-      dot(
-        u,
-        v,
-        Math.max(3, r),
-        (1 - a) * (0.45 + glow),
-        magic ? 4 + Math.floor(f.s * 3) : f.s > 0.87 ? 2 : f.s > 0.48 ? 0 : 1,
-      )
+      dot(u, v, Math.max(3, r), (1 - a) * (0.45 + glow), f.s > 0.87 ? 2 : f.s > 0.48 ? 0 : 1)
     }
     const flare = Math.max(10, size * 0.079) * (1 + 0.085 * Math.sin(t * 6))
     dot(x, y, flare * 1.8, 0.56, 0)
     dot(x, y, flare, 1, 2)
-    if (near > 0 || magic) {
-      p.strokeStyle = magic ? '#ffdd9e' : '#c8f7ff'
-      for (let i = 0; i < 4; i++) {
-        p.beginPath()
-        p.globalAlpha = magic ? 0.38 : near
-        p.lineWidth = 1 + i * 0.36
-        p.moveTo(x - length, y)
-        p.quadraticCurveTo(
-          x + size * 0.4,
-          y + (i % 2 ? 1 : -1) * size * (0.44 + i * 0.07),
-          x + size * 1.32,
-          y - size * 0.12,
-        )
-        p.stroke()
-      }
-    }
+    if (near > 0) dot(x, y, size * 0.74, near, 8)
     p.globalCompositeOperation = 'source-over'
   }
   function draw(t, dt, state) {
     p.clearRect(0, 0, w, h)
     const unit = clamp(h / 850, 0.68, 1.45)
-    wind += dt * (state.running ? 0.145 : 0.02)
+    wind += dt * (state.mode === 'run' ? 0.145 : 0.02)
     lastSnow += dt
     for (const f of flakes) {
       const z = f.layer
@@ -188,8 +174,15 @@ export function createEffects(canvas) {
         p.fill()
       }
     }
-    if (state.trail) trail(t, state.trail)
-    if (state.finale && t > lastFire) {
+    if (state.trail && state.trail.surge < 0.5) trail(t, state.trail)
+    surge(t, dt, w, h, state.trail, state.reduce)
+    if (state.mode !== 'run' && state.mode !== 'crash') pickups.length = 0
+    for (const hit of pickups) {
+      hit.age += dt
+      drawPickup(p, dot, hit, w, h, state.reduce)
+    }
+    while (pickups[0]?.age >= 0.9) pickups.shift()
+    if (state.mode === 'finale' && t > lastFire) {
       lastFire = t + 0.53 + rand() * 0.48
       burst(
         (rand() < 0.5 ? 0.14 : 0.86) * w + (rand() - 0.5) * w * 0.15,
@@ -262,7 +255,8 @@ export function createEffects(canvas) {
     p.globalAlpha = 1
   }
   function clear() {
+    pickups.length = 0
     for (const q of pool) q.life = 0
   }
-  return { resize, draw, burst, clear }
+  return { resize, draw, burst, collect, clear }
 }

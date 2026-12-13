@@ -8,7 +8,7 @@ import { createCinema } from './cinema.js'
 import { createClouds } from './clouds.js'
 import { createGift } from './gift.js'
 import { createPodium } from './podium.js'
-import { createGates } from './gates.js'
+import { createGates, pickupHeight } from './gates.js'
 import { smooth, mix, approach } from '@sleigh/util-math'
 import { flightScale } from '@sleigh/util'
 
@@ -50,14 +50,15 @@ export function createWorld(world, overlay) {
   scene.add(hero.group)
   const lights = lightRig(renderer, scene, key, hero)
   const clouds = createClouds(renderer, scene, camera)
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const effects = createEffects(overlay)
   const gates = createGates(scene)
   let podium, gift
   const screen = new T.Vector3()
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   let w,
     h,
     aspect,
+    center,
     dpr = 1,
     maxDpr = 1,
     frames = 0,
@@ -83,6 +84,7 @@ export function createWorld(world, overlay) {
     h = world.clientHeight
     if (!w || !h) return
     aspect = w / h
+    center = -Math.min(5.2, viewHeight * aspect * 0.177)
     camera.aspect = aspect
     camera.updateProjectionMatrix()
     maxDpr = Math.min(devicePixelRatio, 2, Math.sqrt(2350000 / (w * h)))
@@ -103,11 +105,11 @@ export function createWorld(world, overlay) {
       total = frames = 0
     }
   }
-  function project(object) {
-    object.getWorldPosition(screen).project(camera)
-    return [(screen.x + 1) * w * 0.5, (1 - screen.y) * h * 0.5]
+  function project(position) {
+    position.project(camera)
+    return [(position.x + 1) * w * 0.5, (1 - position.y) * h * 0.5]
   }
-  function event(action, flight) {
+  function event(action, flight, gate, points) {
     if (action === 'boost') {
       boost = true
       if (flight.streak >= 2) shake = 0.032
@@ -115,9 +117,12 @@ export function createWorld(world, overlay) {
     if (action === 'near') {
       near = 1
       kick = 1.9
-      effects.burst(...project(hero.hooves[0]), 36, 'spark')
+      effects.burst(...project(hero.hooves[0].getWorldPosition(screen)), 36, 'spark')
     }
-    if (action === 'collect') effects.burst(...project(hero.hooves[0]), 32, 'spark')
+    if (action === 'collect') {
+      screen.set(center + gate.x * flightScale(aspect), pickupHeight(gate, flight.time), 0)
+      effects.collect(...project(screen), gate.ornament, points)
+    }
     if (action === 'crash') {
       shake = 0.18
       splash = false
@@ -130,13 +135,13 @@ export function createWorld(world, overlay) {
     }
   }
   function render(t, dt, state) {
+    const reduce = motion.matches
     const { mode, flight: f, age, stage, giftAge, yaw, rows, result } = state
     const idle = mode === 'title',
       finale = mode === 'finale',
       playing = mode === 'run'
     const crash = mode === 'crash' || mode === 'over'
     const scale = flightScale(aspect)
-    const center = -Math.min(5.2, viewHeight * aspect * 0.177)
     const showPodium = finale && stage === 'winners'
     const showGift = finale && !showPodium
     const death = crash ? smooth((age - 0.09) / 0.51) : 0
@@ -201,13 +206,14 @@ export function createWorld(world, overlay) {
         trail = {
           ...projectRunner(hero.runners, camera, w, h),
           size: modelScale * pix * 6.2,
-          magic: !idle && (f.surge > 0 || f.streak >= 5),
+          surge: playing ? f.surge : 0,
           near,
           idle,
         }
       }
       if (boost) {
-        for (const hoof of hero.hooves) effects.burst(...project(hoof), 5, 'boost')
+        for (const hoof of hero.hooves)
+          effects.burst(...project(hoof.getWorldPosition(screen)), 5, 'boost')
         boost = false
       }
       if (crash) {
@@ -249,8 +255,8 @@ export function createWorld(world, overlay) {
       trail,
       bank,
       impact: mode === 'crash' ? Math.max(0, 1 - age / 0.17) : 0,
-      finale,
-      running: playing,
+      mode,
+      reduce,
     })
   }
   return {

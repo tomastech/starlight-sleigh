@@ -44,6 +44,99 @@ try {
   await page.waitForTimeout(320)
   await snap('art-play')
   assert.deepEqual(errors, [])
+  await page.close()
+  await checkStarlight('renew')
+  await checkStarlight('expire')
+  await checkStarlight('crash')
 } finally {
   await browser.close()
+}
+
+async function checkStarlight(scenario) {
+  const reduced = scenario === 'expire'
+  const page = await browser.newPage({
+    viewport: { width: 1080, height: 608 },
+    offline: true,
+    reducedMotion: reduced ? 'reduce' : 'no-preference',
+  })
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.clock.install({ time: new Date(2026, 11, 13, 16, 5, 44) })
+  await page.clock.pauseAt(new Date(2026, 11, 13, 16, 5, 45))
+  await page.addInitScript(() => {
+    Math.random = () => 0.501
+  })
+  await page.goto(pathToFileURL(resolve('Starlight Sleigh.html')).href)
+  await page.waitForSelector('#loading', { state: 'hidden' })
+  const boosts = Array.from({ length: 17 }, (_, i) => i * 19)
+  if (scenario === 'expire') boosts[14] += 7
+  if (scenario === 'crash') boosts.splice(6, 11, 99, 119, 139, 149)
+  let frame = 0
+  const sample = async (target, name, mode = 'run') => {
+    while (frame < target) {
+      if (boosts.includes(frame)) await page.keyboard.press('Space')
+      frame++
+      await page.clock.fastForward(frame % 3 === 0 ? 34 : 33)
+    }
+    assert.equal(await page.locator('#game').getAttribute('data-mode'), mode)
+    await page.screenshot({ path: 'test-results/' + (reduced ? 'reduced-' : '') + name + '.png' })
+    return page.locator('#effects').evaluate((canvas) => {
+      const { width, height } = canvas
+      const data = canvas.getContext('2d').getImageData(0, 0, width, height).data
+      let pink = 0,
+        gold = 0,
+        ruby = 0,
+        center = 0
+      for (let y = Math.floor(height * 0.2); y < height * 0.7; y++) {
+        for (let x = 0; x < width * 0.5; x++) {
+          const i = (y * width + x) * 4
+          if (data[i + 3] < 120 || data[i] < 195) continue
+          if (x < width * 0.25) {
+            if (data[i + 1] < 155 && data[i + 2] > 145) {
+              pink++
+              center += y / height
+            }
+          } else if (data[i + 1] < 120 && data[i + 2] > 48) ruby++
+          else if (data[i + 1] < 210 && data[i + 2] < 80) gold++
+        }
+      }
+      return { pink, gold, ruby, center: pink ? center / pink : 0 }
+    })
+  }
+  if (scenario === 'crash') {
+    const last = await sample(161, 'last-ornament', 'crash')
+    assert.ok(last.ruby > 100)
+    const landed = await sample(167, 'landed', 'over')
+    assert.equal(landed.ruby, 0)
+    assert.deepEqual(errors, [])
+    await page.close()
+    return
+  }
+  const surge = page.locator('#surge')
+  const bell = await sample(58, 'bell')
+  assert.ok(bell.gold > 300 && bell.pink === 0)
+  assert.equal(await page.locator('#score').textContent(), '3')
+  const ornament = await sample(163, 'ornament')
+  assert.ok(ornament.ruby > 100 && ornament.pink > 150)
+  assert.equal(await page.locator('#score').textContent(), '13')
+  assert.ok(await surge.isVisible())
+  if (reduced) {
+    const expired = await sample(310, 'expired')
+    assert.ok(await surge.isHidden())
+    assert.equal(expired.pink, 0)
+  } else {
+    const climb = await sample(185, 'surge')
+    const turn = await sample(193, 'surge-turn')
+    assert.ok(climb.pink > 150 && turn.pink > 150)
+    assert.ok(Math.abs(climb.center - turn.center) > 0.002)
+    const renewed = await sample(299, 'surge-renewed')
+    assert.ok(renewed.ruby > 100 && renewed.pink > 150)
+    assert.equal(await page.locator('#message').textContent(), '6 in a row!')
+    assert.ok(
+      await surge
+        .locator('div')
+        .evaluate((bar) => bar.getBoundingClientRect().width > bar.offsetWidth * 0.9),
+    )
+  }
+  assert.deepEqual(errors, [])
+  await page.close()
 }
