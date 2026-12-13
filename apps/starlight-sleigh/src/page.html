@@ -2,9 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="%%POLICY%%" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#0a0f29" />
-    %%METADATA%% %%STYLE%%
+    %%FRIENDS%% %%METADATA%% %%STYLE%%
   </head>
   <body>
     <svg width="0" height="0" class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -181,16 +183,72 @@
           <svg><use href="#cross" /></svg>
         </button>
         <section id="board">
-          <div class="eyebrow">North Pole</div>
+          <div class="eyebrow" id="boardLabel">North Pole</div>
           <h2>Leaderboard</h2>
-          <div id="rows"></div>
-          <form id="profile">
-            <label for="name">Your name</label
-            ><input id="name" maxlength="14" autocomplete="off" spellcheck="false" /><button>
-              Save
-            </button>
-          </form>
-          <p id="privacy">Saved on this browser. Your rivals are simulated.</p>
+          <div id="boardTabs" role="group" aria-label="Leaderboard" hidden>
+            <button id="localTab" aria-pressed="true" aria-controls="localBoard">North Pole</button>
+            <button id="friendsTab" aria-pressed="false" aria-controls="friendsBoard">Friends</button>
+          </div>
+          <section id="localBoard">
+            <div id="rows"></div>
+            <form id="profile">
+              <label for="name">Your name</label
+              ><input id="name" maxlength="14" autocomplete="off" spellcheck="false" /><button>
+                Save
+              </button>
+            </form>
+            <p id="privacy">Saved on this browser. Your rivals are simulated.</p>
+          </section>
+          <section id="friendsBoard" hidden>
+            <form id="friendForm">
+              <h3 id="friendsHeading"></h3>
+              <p id="friendsIntro"></p>
+              <label for="friendName">Choose a nickname</label>
+              <input
+                id="friendName"
+                required
+                pattern="[A-Za-z0-9]{1,12}"
+                maxlength="12"
+                aria-describedby="nicknameHint"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+              />
+              <p id="nicknameHint">Use 1–12 letters (A–Z) or digits.</p>
+              <button class="primary" id="enterBoard">Create board</button>
+              <p class="finePrint">
+                Anyone with the invite can join and see your nickname and best score. Boards expire after
+                60 days or 30 days without a join or new best.
+              </p>
+            </form>
+            <div id="joinedBoard" hidden>
+              <div id="friendRows"></div>
+              <div class="friendActions">
+                <button id="invite" class="pill" aria-expanded="false" aria-controls="invitePanel">
+                  <svg><use href="#shareIcon" /></svg>Invite
+                </button>
+                <button id="refreshBoard" class="textLink">Refresh</button>
+              </div>
+              <div id="invitePanel" hidden>
+                <canvas id="friendQR" role="img" aria-label="Scan to join this leaderboard"></canvas>
+                <label for="inviteLink">Scan or share this invite</label>
+                <div class="friendActions">
+                  <input id="inviteLink" readonly />
+                  <button class="textLink" id="copyInvite">Copy link</button>
+                </div>
+              </div>
+              <p class="finePrint" id="boardExpiry"></p>
+              <button id="leaveBoard" class="plain">Leave board</button>
+              <div id="leavePrompt" hidden>
+                <p>Remove your nickname and score from this board?</p>
+                <div class="friendActions">
+                  <button class="pill" id="keepBoard">Stay</button>
+                  <button class="textLink" id="confirmLeave">Remove me</button>
+                </div>
+              </div>
+            </div>
+            <p id="friendStatus" role="status"></p>
+          </section>
         </section>
         <section id="helpPage">
           <div class="eyebrow">Flight school</div>

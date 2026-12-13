@@ -18,6 +18,11 @@ test('rejects private markers without logging their values', () => {
     ['', 'Users', 'pilot', 'game'].join('/'),
     ['C:', 'Users', 'pilot', 'build'].join('\\'),
     'ghp_' + 'X'.repeat(36),
+    'sb_secret_' + 'X'.repeat(32),
+    'sb_publishable_' + 'X'.repeat(32),
+    'sbp_' + 'X'.repeat(40),
+    ...['postgres', 'postgresql'].map((protocol) => protocol + '://pilot:test' + '@localhost/db'),
+    ['eyJheader', 'eyJpayload', 'signature'].join('.'),
     ['-----BEGIN', 'PRIVATE KEY-----'].join(' '),
   ]) {
     assert.throws(() => screen('fixture', value), { message: 'Review possible private data in fixture' })

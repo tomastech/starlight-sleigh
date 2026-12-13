@@ -1,6 +1,6 @@
 {
   "name": "starlight-sleigh-workspace",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -27,17 +27,21 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run e2e && npm run privacy",
     "package": "npm run build && node scripts/package.mjs"
   },
+  "overrides": {
+    "minimatch@11.0.8": "11.0.13"
+  },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@eslint/js": "10.0.1",
-    "@nx/eslint-plugin": "24.0.3",
-    "@nx/js": "24.0.3",
+    "@nx/eslint-plugin": "24.0.7",
+    "@nx/js": "24.0.7",
     "@types/node": "22.20.7",
     "esbuild": "0.28.2",
-    "eslint": "10.13.0",
+    "eslint": "10.17.0",
     "eslint-config-prettier": "10.1.8",
     "fflate": "0.8.3",
     "globals": "17.14.0",
-    "nx": "24.0.3",
+    "nx": "24.0.7",
     "playwright": "1.65.1",
     "prettier": "3.10.1",
     "typescript": "5.9.3",

@@ -1,6 +1,6 @@
 # Starlight Sleigh · Race to Christmas
 
-**[Play the game](https://tomastech.github.io/starlight-sleigh/)** · [Watch the 20-second teaser](https://tomastech.github.io/starlight-sleigh/teaser.html) · [Download for offline play](https://github.com/tomastech/starlight-sleigh/releases/download/v1.0.0/Starlight-Sleigh.html)
+**[Play the game](https://tomastech.github.io/starlight-sleigh/)** · [Watch the 20-second teaser](https://tomastech.github.io/starlight-sleigh/teaser.html) · [Download for offline play](https://github.com/tomastech/starlight-sleigh/releases/download/v1.1.0/Starlight-Sleigh.html)
 
 [![Santa, three kittens and a reindeer fly over a snowy village. Play Starlight Sleigh.](media/starlight-sleigh.jpg)](https://tomastech.github.io/starlight-sleigh/)
 
@@ -25,6 +25,18 @@ Collect a pickup at three consecutive gates to trigger a five-second Starlight S
 
 Use **Leaderboard** to choose a display name for your keepsake. The North Pole board includes one local player and nine simulated rivals. The browser stores your name, best score and rival progress for each season. The sound setting persists across seasons. Private windows, blocking storage, clearing browser data or moving the offline file can affect saved progress. The offline file and a hosted copy use separate storage.
 
+## Race friends in 1.1.0
+
+On a connected site, open **Leaderboard → Friends**. Choose a nickname using 1–12 letters A–Z or digits. Skip your real name. Select **Create board**, then **Invite**. Friends scan the QR code or open the link, choose their own nicknames and select **Join board**. Keep the link within your group. Anyone with it can join while a place is available. Each board has room for 16 players.
+
+Play at your own pace. Everyone starts at zero. Only better scores from flights after joining go to the board. Open **Friends** or select **Refresh** for the latest scores. If a submission fails, refresh before closing the tab to retry it. Scores come from each player's browser and rely on fair play. The North Pole season, podium and gift stay local.
+
+**Leave board** removes your entry. The last player to leave removes the board. You can play on one board at a time in this browser. Clearing site data loses your private player key and access to your entry. The browser keeps the board ID, player key, best score and a local time limit. It clears an expired membership on use or after 60 days on the next visit. Without storage, membership lasts for this tab only.
+
+The server stores a random board ID, two deadlines and one compact entry per player. Each entry holds a nickname, best score and a board-specific hash of the player key. The QR code is generated locally and contains only the game address and a random board ID in the URL fragment. The game stores no accounts, contact details, IP addresses or flight history. The hosting providers can keep their own operational logs.
+
+Access ends 60 days after creation or 30 days after the last join or improvement, whichever comes first. Reading the board does not extend its life. An hourly job deletes expired boards. If the [free project pauses](https://supabase.com/pricing), deletion must wait for the database to resume. The server checks expiry on every request.
+
 ## Christmas
 
 The countdown follows your device's local time. At midnight on December 25, an active or paused flight can still set a personal best. The competition then closes and the podium appears. **Preview Dec 25 Finale** shows the projected standings without changing your scores. **Exit preview** returns to the competition.
@@ -44,7 +56,19 @@ Open [the local game](http://127.0.0.1:4173/). Set `PORT` to change the port. Th
 
 Edit `CONFIG` in [config.js](libs/domains/game/util/src/config.js) to tune flight, timing and finale preview. Both builds expose `STARLIGHT_CONFIG`. A rebuild replaces any edits to the generated files.
 
-The optional `leaderboardAdapter.submit(row)` receives a player's name, score, season year, title and rank after a personal best. The adapter defaults to `null`. The shipped game sends no scores to a service. An adapter failure leaves local play available. The card includes your display name. Check it before sharing.
+The optional `leaderboardAdapter.submit(row)` receives a player's name, score, season year, title and rank after a local personal best. The adapter defaults to `null` and runs independently of Friends. The card includes your local display name. Check it before sharing.
+
+### Preview and configure Friends
+
+`npm run dev` serves an isolated, in-memory PostgreSQL database on loopback. Use two browser profiles on the same machine to try the copied link. A phone cannot reach a loopback address. Restarting the preview removes all boards. The fixture runs the production SQL with a simulated scheduler. The standalone HTML always uses local play.
+
+For a new Supabase project, check that the `sleigh_private` schema, `public.sleigh_friends` function and `sleigh-friends-expiration` job name are unused. Apply the [migration](supabase/migrations/20261213000000_friends.sql) once. Verify the [hourly Cron job](https://supabase.com/docs/guides/cron/quickstart) and enable the Data API for the public schema. Only the anonymous role can call this function. The private tables have row level security enabled and no client grants.
+
+The HTTPS client in [friends.js](libs/domains/game/data-access/src/friends.js) targets the game's Supabase project. To switch projects, update the client URL, its test and the `connect-src` destination in [build.mjs](scripts/build.mjs). Host the game on an origin you trust. Other pages on that origin share browser storage.
+
+Supply the project's [public browser key](https://supabase.com/docs/guides/getting-started/api-keys) as `SLEIGH_PUBLISHABLE_KEY` for `npm run check`, `npm run privacy` and `npm run package`. Only the hosted page receives it. An unset key produces a local-only static build. The Pages workflow requires the same public repository variable. Never supply a secret key, service role key or database password.
+
+The database admits up to 100,000 boards and limits creation to a burst of 60 with one place restored per second. One shared counter tracks capacity. There is no polling or realtime subscription. Check database size, egress and Cron history before increasing these limits. They do not guarantee that the project will stay within its free allowance.
 
 ## Source map
 
@@ -104,4 +128,4 @@ For other static hosting, extract `Starlight-Sleigh-Web.zip` and serve its conte
 
 The [MIT License](LICENSE) covers the original game code, artwork, sound, poster and gameplay teaser, including its original music. Keep the copyright and permission notice with copies or substantial portions of the work.
 
-Three.js and the Berkshire Swash, Cinzel and Nunito fonts retain their own licenses. The web build includes `LICENSE.txt` and `THIRD-PARTY.txt`. The standalone HTML embeds both notices.
+Three.js, QR Code Generator and the Berkshire Swash, Cinzel and Nunito fonts retain their own licenses. The web build includes `LICENSE.txt` and `THIRD-PARTY.txt`. The standalone HTML embeds both notices.

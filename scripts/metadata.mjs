@@ -30,8 +30,13 @@ const game = {
   trailer: teaser,
 }
 
-export function metadata(page) {
-  const item = page === 'teaser' ? teaser : game
+export function metadata(page, friends = false) {
+  const item = page === 'teaser' ? teaser : { ...game }
+  if (page === 'game' && friends) {
+    item.playMode = [game.playMode, 'https://schema.org/MultiPlayer']
+    item.description =
+      'Fly Santa’s sleigh through candy arches and race for the Christmas podium. Invite friends with a QR code and compete on a shared leaderboard.'
+  }
   const { name, description, url } = item
   const title = page === 'teaser' ? name : 'Starlight Sleigh · Free Christmas Flying Game'
   const tags = {

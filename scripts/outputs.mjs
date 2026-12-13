@@ -26,6 +26,10 @@ export const fonts = [
 
 export async function notices() {
   let text = 'Three.js\n' + (await readFile('node_modules/three/LICENSE', 'utf8'))
+  const license = await readFile('LICENSE', 'utf8')
+  text +=
+    '\n\nQR Code Generator for JavaScript\n' +
+    license.replace(/^Copyright .+$/m, 'Copyright (c) 2009 Kazuhiko Arase')
   for (const [family, slug] of fonts) {
     text +=
       '\n\n' + family + '\n' + (await readFile('node_modules/@fontsource/' + slug + '/LICENSE', 'utf8'))

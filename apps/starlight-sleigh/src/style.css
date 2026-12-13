@@ -531,7 +531,8 @@ h2 {
 #board .eyebrow {
   margin-top: 5px;
 }
-#rows {
+#rows,
+#friendRows {
   margin: 12px auto;
   font-size: clamp(14px, 2.06vmin, 18px);
 }
@@ -574,7 +575,7 @@ h2 {
   gap: 0.6em;
   font-size: 15px;
 }
-#profile input {
+#board input {
   font-size: 16px;
   flex: 1;
   min-width: 0;
@@ -588,10 +589,103 @@ h2 {
 #helpPage a {
   color: var(--gold);
 }
-#privacy {
+#privacy,
+#friendsBoard .finePrint,
+#nicknameHint {
   font-size: 13px;
   color: #d4d8ed;
   margin-top: 8px;
+}
+#boardTabs,
+.friendActions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+#boardTabs {
+  padding: 3px;
+  gap: 4px;
+  background: var(--navy);
+  border: 1px solid #ffdc8155;
+  border-radius: 30px;
+}
+#boardTabs button {
+  flex: 1;
+  font-size: 15px;
+  border-radius: 30px;
+}
+#boardTabs [aria-pressed='true'] {
+  color: var(--navy);
+  background: linear-gradient(#fff0b5, var(--gold));
+}
+#friendsBoard {
+  font-size: 15px;
+  line-height: 1.4;
+}
+#friendsBoard h3 {
+  color: var(--gold);
+  font-size: 19px;
+  margin: 20px 0 5px;
+}
+#friendForm label,
+#invitePanel label {
+  display: block;
+  margin: 16px 0 6px;
+}
+#friendName {
+  text-align: center;
+  width: min(100%, 235px);
+  min-height: 44px;
+}
+#friendForm .primary {
+  margin-block: 20px 14px;
+  font-size: 21px;
+}
+#friendsBoard .textLink,
+#friendsBoard .plain {
+  margin: 0;
+  font-size: 15px;
+}
+#friendsBoard .plain {
+  margin-inline: auto;
+}
+#friendRows .row span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+#invitePanel,
+#leavePrompt {
+  margin-top: 14px;
+  padding-block: 14px;
+  border-block: 1px solid #ffda7e54;
+}
+#friendQR {
+  display: block;
+  margin: auto;
+  width: min(100%, 204px);
+  image-rendering: pixelated;
+  border-radius: 8px;
+}
+#friendStatus:not(:empty) {
+  color: var(--gold);
+  margin-top: 12px;
+}
+#friendsBoard button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+@media (max-height: 640px) {
+  #friendsBoard h3 {
+    margin-top: 10px;
+  }
+  #friendForm label {
+    margin-top: 8px;
+  }
+  #friendForm .primary {
+    margin-block: 12px 8px;
+    min-height: 44px;
+    padding-block: 8px;
+  }
 }
 #helpPage p {
   text-align: left;

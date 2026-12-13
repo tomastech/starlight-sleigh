@@ -4,6 +4,7 @@ import { readFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
+import { playFriends } from './friends.mjs'
 
 const local = pathToFileURL(resolve('Starlight Sleigh.html')).href
 const screenshots = process.env.CAPTURE
@@ -16,6 +17,35 @@ const ci = process.env.CI === 'true'
 const date = (page, when) => page.clock.setFixedTime(when)
 const ready = (page) => page.waitForSelector('#loading', { state: 'hidden' })
 const mode = (page, value) => page.waitForSelector('#game[data-mode="' + value + '"]')
+const fly = (page) =>
+  page.evaluate(async () => {
+    const boost = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }))
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    const start = await frame()
+    boost()
+    let previous = start
+    let elapsed = 0
+    let frames = 0
+    let next = 635,
+      count = 0
+    while (elapsed < 2460) {
+      const ms = await frame()
+      elapsed += Math.min(66, ms - previous)
+      previous = ms
+      frames++
+      if (elapsed >= next) {
+        boost()
+        count++
+        next += 635
+      }
+    }
+    return {
+      fps: Math.round((frames * 1000) / (previous - start)),
+      count,
+      score: +document.getElementById('score').textContent,
+    }
+  })
+
 export async function play(name, host) {
   const browserType = { chromium, webkit, firefox }[name]
   const ff = browserType === firefox
@@ -81,6 +111,9 @@ export async function play(name, host) {
     await click('instructions')
     assert.ok(await page.locator('#helpPage').isVisible())
     await click('gotIt')
+    await click('leaders')
+    assert.ok(await page.locator('#friendsTab').isHidden())
+    await click('close')
     await click('sound')
     assert.equal(await page.locator('#sound').getAttribute('aria-label'), 'Enable sound')
     await click('sound')
@@ -119,33 +152,7 @@ export async function play(name, host) {
     assert.match(await page.locator('.row.me').textContent(), /Star Pilot/)
     await click('close')
     if (browserType === chromium) {
-      const flight = await page.evaluate(async () => {
-        const boost = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }))
-        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
-        const start = await frame()
-        boost()
-        let previous = start
-        let elapsed = 0
-        let frames = 0
-        let next = 635,
-          count = 0
-        while (elapsed < 2460) {
-          const ms = await frame()
-          elapsed += Math.min(66, ms - previous)
-          previous = ms
-          frames++
-          if (elapsed >= next) {
-            boost()
-            count++
-            next += 635
-          }
-        }
-        return {
-          fps: Math.round((frames * 1000) / (previous - start)),
-          count,
-          score: +document.getElementById('score').textContent,
-        }
-      })
+      const flight = await fly(page)
       console.error('Live keyboard flight', flight)
       assert.ok(flight.score > 0)
       await shot(page, 'flight')
@@ -264,6 +271,10 @@ export async function play(name, host) {
     assert.deepEqual(errors, [])
     assert.deepEqual(external, [])
     console.error(name, 'touch play, pause, retry and orientation change passed')
+    if (browserType === chromium) {
+      await mobile.close()
+      await playFriends(browser, host, { fly, season, shot })
+    }
   } finally {
     await context?.close()
     await browser?.close()

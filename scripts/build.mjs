@@ -36,12 +36,26 @@ const settings =
   ';\n'
 const js = settings + bundle.outputFiles[0].text
 const page = await read('apps/starlight-sleigh/src/page.html')
+const publishable = process.env.SLEIGH_PUBLISHABLE_KEY || ''
+if (publishable && !/^sb_publishable_[a-zA-Z0-9_-]{20,100}$/.test(publishable))
+  throw Error('Expected a Supabase publishable key for the web build')
 const teaser = await read('apps/starlight-sleigh/src/teaser.html')
 const script = 'sleigh.js'
 const styles = 'winter.css'
+const sharedPolicy = "base-uri 'none'; form-action 'none'; object-src 'none';"
+const gameAPI = publishable
+  ? 'https://getcbeszeovqnymbxssl.supabase.co/rest/v1/rpc/sleigh_friends'
+  : "'none'"
+const webPolicy =
+  sharedPolicy +
+  " default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; img-src 'self' data: blob:; connect-src " +
+  gameAPI +
+  ';'
 await mkdir('dist', { recursive: true })
 await checkOutputPaths()
 const offline = page
+  .replace('%%POLICY%%', sharedPolicy + " connect-src 'none';")
+  .replace('%%FRIENDS%%', '')
   .replace(
     '%%METADATA%%',
     `<title>Starlight Sleigh · Race to Christmas</title>
@@ -65,7 +79,9 @@ await Promise.all([
   writeFile(
     'dist/index.html',
     page
-      .replace('%%METADATA%%', () => metadata('game'))
+      .replace('%%POLICY%%', webPolicy)
+      .replace('%%FRIENDS%%', '<meta name="sleigh-friends" content="' + publishable + '" />')
+      .replace('%%METADATA%%', () => metadata('game', !!publishable))
       .replace('%%TEASER%%', '<a href="teaser.html" target="_blank" rel="noopener">Watch the teaser</a>')
       .replace('%%STYLE%%', '<link rel="stylesheet" href="' + styles + '">')
       .replace('%%SCRIPT%%', '<script src="' + script + '"></script>'),

@@ -2,6 +2,7 @@ import { CONFIG, Flight } from '@sleigh/util'
 import { calendar, createSeason } from '@sleigh/data-access'
 import { createSound } from './sound.js'
 import { drawLogo } from './logo.js'
+import { friendsPanel, renderRows } from './friends.js'
 import { createWorld } from '@sleigh/ui-kit-scene'
 
 export function startGame() {
@@ -31,7 +32,7 @@ export function startGame() {
     previous = 0,
     time = 0,
     acc = 0
-  let noticeTimer, feedbackTimer
+  let noticeTimer, feedbackTimer, friends
   const state = { mode: 'title', stage: 'winners', age: 0, giftAge: -1, yaw: 0, rows: [], result: null }
   const flight = new Flight(event)
   state.flight = flight
@@ -111,7 +112,7 @@ export function startGame() {
     world.event(action, flight)
     if (action === 'crash') {
       mode('crash')
-      const record = season.submit(flight.score)
+      const record = submitFlight()
       label('resultTag', record ? 'New personal best!' : 'Flight complete')
       label('runScore', flight.score)
       label('bestScore', season.best)
@@ -125,6 +126,10 @@ export function startGame() {
   }
   function pause() {
     if (state.mode === 'run') mode('paused')
+  }
+  function submitFlight() {
+    friends?.submit(flight.score)
+    return season.submit(flight.score)
   }
   function resume() {
     mode('run')
@@ -141,22 +146,7 @@ export function startGame() {
       )
     }
     const rows = state.mode === 'finale' ? state.rows : season.board()
-    $('rows').replaceChildren(
-      ...rows.map((row) => {
-        const el = document.createElement('div')
-        el.className = 'row' + (row.me ? ' me' : '')
-        for (const value of [
-          row.rank,
-          row.name + (row.me && row.name !== 'You' ? ' (you)' : ''),
-          row.score,
-        ]) {
-          const cell = document.createElement('span')
-          cell.textContent = value
-          el.appendChild(cell)
-        }
-        return el
-      }),
-    )
+    renderRows($('rows'), rows)
     $('name').value = season.name
     label(
       'privacy',
@@ -165,10 +155,13 @@ export function startGame() {
         : 'Storage unavailable. Scores only last this session.',
     )
   }
-  function dialog(board) {
+  function dialog(board, local = false) {
     show('board', board)
     show('helpPage', !board)
-    if (board) populate()
+    if (board) {
+      populate()
+      friends?.open(local)
+    }
     modal.showModal()
     $('close').focus({ preventScroll: true })
   }
@@ -208,7 +201,7 @@ export function startGame() {
     const current = calendar(new Date())
     const changed = current.year !== now.year
     if (current.finale && !now.finale && !changed && ['run', 'paused'].includes(state.mode))
-      season.submit(flight.score)
+      submitFlight()
     now = current
     if (changed) {
       season = createSeason(store, now)
@@ -322,7 +315,8 @@ export function startGame() {
     on('resume', resume)
     on('quit', () => flight.crash())
     on('instructions', () => dialog(false))
-    for (const id of ['leaders', 'rank', 'finalBoard']) on(id, () => dialog(true))
+    on('leaders', () => dialog(true))
+    for (const id of ['rank', 'finalBoard']) on(id, () => dialog(true, true))
     for (const id of ['close', 'gotIt']) on(id, () => modal.close())
     on('preview', () => finale(true))
     on('exitPreview', reset)
@@ -428,12 +422,20 @@ export function startGame() {
     )
     drawLogo($('logo'))
     world = createWorld($('world'), $('effects'))
+    friends = friendsPanel({ $, show, label, on, store, notify })
     bind()
     reset()
     if (now.finale || CONFIG.previewFinale) finale(!now.finale)
     previous = performance.now()
     frame(previous)
     show('loading', false)
+    if (friends) {
+      const readInvite = () => {
+        if (friends.acceptLink() && ['title', 'over', 'finale'].includes(state.mode)) dialog(true)
+      }
+      window.addEventListener('hashchange', readInvite)
+      readInvite()
+    }
     if (!season.saved) notify('Storage unavailable. Scores only last this session.')
   }
   return boot().catch((error) => {

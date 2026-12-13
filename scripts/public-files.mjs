@@ -33,6 +33,7 @@ const rootFiles = [
   'nx.json',
   'package-lock.json',
   'package.json',
+  'supabase/migrations/20261213000000_friends.sql',
   'tsconfig.base.json',
 ]
 
@@ -58,8 +59,10 @@ const signals = [
   /(?:\/(?:Users|home)\/[^/\s]+|[a-z]:[\\/]+Users[\\/]+[^\\/\s]+|file:\/\/\/)/i,
   /[\w.+-]{1,64}@[\w.-]+\.[a-z]{2,}\b/i,
   /-----BEGIN [\w ]*PRIVATE KEY-----/,
+  /\b(?:sb_secret_|sbp_)[\w-]{10,}|\beyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/,
+  /sb_publishable_[\w-]{20,}/,
   /\b(?:gh[pousr]_[\w-]{30,}|github_pat_[\w-]{40,}|npm_[\w-]{30,}|AKIA[A-Z0-9]{16})\b/,
-  /https?:\/\/[^/\s]+:[^/\s]+@/i,
+  /(?:https?|postgres(?:ql)?):\/\/[^/\s]+:[^/\s]+@/i,
 ]
 
 export function screen(name, text) {
@@ -109,6 +112,8 @@ export async function releaseFiles() {
   const site = {}
   const license = sources.LICENSE.toString()
   const thirdParty = await notices()
+  const browserKey = process.env.SLEIGH_PUBLISHABLE_KEY || ''
+  const expected = '<meta name="sleigh-friends" content="' + browserKey + '" />'
   for (const name of webFiles) {
     const bytes = await readFile(join('dist', name))
     site[name] = bytes
@@ -122,11 +127,16 @@ export async function releaseFiles() {
       if (text !== thirdParty) throw Error('Third-party notices differ from installed licenses')
     } else if (name === 'LICENSE.txt') {
       if (text !== license) throw Error('Project license differs from source')
+    } else if (name === 'index.html') {
+      if (!text.includes(expected)) throw Error('Friends configuration differs from the selected build')
+      screen(name, text.replace(expected, ''))
     } else {
       screen(name, text)
     }
   }
   const offline = await readFile(standalone, 'utf8')
+  if (offline.includes('<meta name="sleigh-friends"'))
+    throw Error('Unexpected offline Friends configuration')
   const included = escapeNotice(license + '\n' + thirdParty)
   if (!offline.includes(included)) throw Error('Missing standalone notices')
   screen(standalone, offline.replace(included, ''))

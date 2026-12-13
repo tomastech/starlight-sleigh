@@ -12,12 +12,46 @@ const types = {
   mp4: 'video/mp4',
 }
 export function serve(port = 0, prefix = '/') {
+  let fixture
   const server = createServer(async (req, res) => {
     const path = req.url.split('?')[0]
     const file = path.slice(prefix.length) || 'index.html'
     try {
+      if (path === prefix + 'rest/v1/rpc/sleigh_friends' && req.method === 'POST') {
+        const origin = 'http://127.0.0.1:' + server.address().port
+        if (req.headers.origin !== origin || req.headers['content-type'] !== 'application/json')
+          throw Error()
+        let body = ''
+        for await (const chunk of req) {
+          if (body.length + chunk.length > 256) throw Error()
+          body += chunk
+        }
+        const { p_action, p_player, p_room, p_name, p_score } = JSON.parse(body)
+        fixture ??= import('./friends-fixture.mjs').then(({ createFixture }) => createFixture())
+        const db = await fixture
+        const result = await db.transaction(async (tx) => {
+          await tx.exec('set local role anon')
+          return tx.query('select public.sleigh_friends($1,$2,$3,$4,$5) as board', [
+            p_action,
+            p_player,
+            p_room ?? null,
+            p_name ?? null,
+            p_score ?? null,
+          ])
+        })
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+        res.end(JSON.stringify(result.rows[0].board))
+        return
+      }
       if (!path.startsWith(prefix) || !webFiles.includes(file)) throw Error()
-      const data = await readFile(new URL('../dist/' + file, import.meta.url))
+      let data = await readFile(new URL('../dist/' + file, import.meta.url))
+      if (file === 'index.html')
+        data = Buffer.from(
+          data
+            .toString()
+            .replace(/connect-src [^;]+;/, "connect-src 'self';")
+            .replace(/name="sleigh-friends" content="[^"]*"/, 'name="sleigh-friends" content="preview"'),
+        )
       res.writeHead(200, {
         'Content-Type': types[file.split('.').pop()],
         'Content-Length': data.length,
@@ -29,6 +63,7 @@ export function serve(port = 0, prefix = '/') {
       res.end()
     }
   })
+  server.once('close', () => fixture?.then((db) => db.close()))
   server.listen(port, '127.0.0.1')
   return server
 }

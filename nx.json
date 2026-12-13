@@ -37,6 +37,7 @@
         "default",
         "^default",
         "{workspaceRoot}/scripts/build.mjs",
+        { "env": "SLEIGH_PUBLISHABLE_KEY" },
         "{workspaceRoot}/scripts/metadata.mjs",
         "{workspaceRoot}/media/*",
         "{workspaceRoot}/LICENSE",
