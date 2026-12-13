@@ -1,0 +1,107 @@
+# Starlight Sleigh · Race to Christmas
+
+**[Play the game](https://tomastech.github.io/starlight-sleigh/)** · [Watch the 20-second teaser](https://tomastech.github.io/starlight-sleigh/teaser.html) · [Download for offline play](https://github.com/tomastech/starlight-sleigh/releases/download/v1.0.0/Starlight-Sleigh.html)
+
+[![Santa, three kittens and a reindeer fly over a snowy village. Play Starlight Sleigh.](media/starlight-sleigh.jpg)](https://tomastech.github.io/starlight-sleigh/)
+
+How many chimneys can you clear before Christmas? Guide Santa through candy arches, collect bells and race nine North Pole rivals. Come back on Christmas Day to unwrap your keepsake.
+
+Play in a browser with WebGL 2. For offline play, download the standalone HTML and open it directly. The file includes the game, fonts and licenses.
+
+Share the game link to send friends straight to the starting line. Share the [teaser page](https://tomastech.github.io/starlight-sleigh/teaser.html) to challenge them to beat 159 points. Both links include a preview image. The [MP4](https://tomastech.github.io/starlight-sleigh/Starlight-Sleigh.mp4) also includes cover art and the play link.
+
+## Fly
+
+Tap the sky, click or press Space to climb. Let the sleigh fall between boosts. Press P or Escape to pause or resume. The game also pauses when the window loses focus. After landing, press Space or select **Fly Again**.
+
+| Action                          |  Points |
+| ------------------------------- | ------: |
+| Clear a gate                    |       1 |
+| Skim an edge and clear the gate | 2 extra |
+| Collect a golden bell           |       3 |
+| Collect a red ornament          |       5 |
+
+Collect a pickup at three consecutive gates to trigger a five-second Starlight Surge. It attracts pickups and doubles the gate point. The near-miss bonus stays at two.
+
+Use **Leaderboard** to choose a display name for your keepsake. The North Pole board includes one local player and nine simulated rivals. The browser stores your name, best score and rival progress for each season. The sound setting persists across seasons. Private windows, blocking storage, clearing browser data or moving the offline file can affect saved progress. The offline file and a hosted copy use separate storage.
+
+## Christmas
+
+The countdown follows your device's local time. At midnight on December 25, an active or paused flight can still set a personal best. The competition then closes and the podium appears. **Preview Dec 25 Finale** shows the projected standings without changing your scores. **Exit preview** returns to the competition.
+
+Select **See your gift**, then tap the gift or press Space. Drag the ornament or use the left and right arrow keys. **Save card** downloads a 1200 × 1500 PNG. **Share** uses the device share sheet if available. Otherwise the game tries to copy the image or downloads it for you. The real finale runs through December 31. January 1 starts a fresh season.
+
+## Develop
+
+Use Node.js 24.2 or later in the 24.x line, or Node.js 26. Run these commands from the workspace root.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run dev
+```
+
+Open [the local game](http://127.0.0.1:4173/). Set `PORT` to change the port. The preview builds once. After edits, run `npm run build` and refresh the browser.
+
+Edit `CONFIG` in [config.js](libs/domains/game/util/src/config.js) to tune flight, timing and finale preview. Both builds expose `STARLIGHT_CONFIG`. A rebuild replaces any edits to the generated files.
+
+The optional `leaderboardAdapter.submit(row)` receives a player's name, score, season year, title and rank after a personal best. The adapter defaults to `null`. The shipped game sends no scores to a service. An adapter failure leaves local play available. The card includes your display name. Check it before sharing.
+
+## Source map
+
+The npm workspace uses Nx to order tasks and check dependencies. Run `npx --no-install nx graph` to inspect the projects. Import a library by its package name. Each library exposes one entry point.
+
+| Project                  | Location                           | Responsibility                                                  |
+| ------------------------ | ---------------------------------- | --------------------------------------------------------------- |
+| `starlight-sleigh`       | `apps/starlight-sleigh`            | Startup, HTML and CSS                                           |
+| `starlight-sleigh-e2e`   | `apps/starlight-sleigh-e2e`        | Playwright journeys, layout and art captures                    |
+| `@sleigh/feature-flight` | `libs/domains/game/feature-flight` | Input, game states, clock, title art and Web Audio              |
+| `@sleigh/data-access`    | `libs/domains/game/data-access`    | Calendar, simulated rivals and browser storage                  |
+| `@sleigh/util`           | `libs/domains/game/util`           | Configuration, fixed-step physics, collisions and scoring       |
+| `@sleigh/ui-kit-scene`   | `libs/domains/game/ui-kit-scene`   | Three.js world, characters, weather, obstacles, podium and gift |
+| `@sleigh/util-math`      | `libs/shared/util-math`            | Numeric helpers for flight and rendering                        |
+
+Build and preview tools live in `scripts/`. The scene starts in `world.js`. Change character assembly in `hero.js`, lighting in `finish.js` and grading in `cinema.js`. Keep unit tests beside their implementation.
+
+## Verify
+
+```sh
+npx --no-install playwright install chromium webkit firefox
+npm run check
+```
+
+| Command                | Scope                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| `npm run format:check` | Check formatting. Use `npm run format` to apply changes.                               |
+| `npm run lint`         | Enforce Nx scope, layer and public import rules. Check JavaScript source for comments. |
+| `npm run typecheck`    | Check JavaScript in the flight, season and shared math libraries with TypeScript.      |
+| `npm test`             | Test game rules, storage, animation, trail placement and release safeguards.           |
+| `npm run e2e`          | Build, measure audio, check ten screen sizes and play both versions.                   |
+| `npm run art`          | Capture the title and flight in Chromium and measure the title frame rate.             |
+| `npm run privacy`      | Screen the current source, site and standalone file after a build.                     |
+| `npm run package`      | Rebuild, screen the files and create the source and web ZIPs.                          |
+
+`npm run check` runs formatting, lint, type checks, tests, browser checks and privacy screening. `npm run test:browser` also runs the browser suite. Use `BROWSERS=chromium` to limit gameplay checks. Audio and layout use Chromium. Use `CAPTURE=1` to keep screenshots in `test-results/`.
+
+The browser suite uses temporary profiles and simulated dates. It saves a real PNG and intercepts the share call. The hosted journey runs under `/starlight-sleigh/` on loopback. With `CI=true`, Playwright keeps the same viewport sizes, sets the device scale factor to 0.5 and allows more time for software WebGL.
+
+## Search and link previews
+
+The web build generates canonical links, Open Graph and X cards, structured data for the game and video, and [a sitemap](https://tomastech.github.io/starlight-sleigh/sitemap.xml). The game page links to the teaser from **How to play**. Playing the game requires no video download.
+
+Edit [metadata.mjs](scripts/metadata.mjs) when changing the public address or teaser details. Keep the trailing slash on the site URL. The 1200 × 630 card and 192 × 192 touch icon live in [media](media/). The browser tests check both pages with JavaScript disabled. The offline game has no links to the hosted teaser.
+
+## Release checklist
+
+1. Run `npm run check` and `npm run package`. Review the source list, embedded assets, attribution and notices. The automated screen detects common private paths, email addresses and credentials. It verifies the approved poster, card, icon and teaser by SHA-256. Review changed media and metadata before updating their hashes in `scripts/public-files.mjs`.
+2. Extract `Starlight-Sleigh-Source.zip` into an empty directory. Repeat the install and build there. Compare `dist/` and `Starlight Sleigh.html` with the reviewed files.
+3. Confirm the root package version and public author identity. Inspect the staged files, including hidden configuration. Keep builds, raw captures, archives and caches out of source control.
+4. Select GitHub Actions as the Pages source. Run **Deploy to GitHub Pages** manually from `main` at the reviewed revision. The workflow reruns verification in Chromium and publishes the verified `dist/` directory. Check both share previews, teaser playback, flight and reload on the deployed site.
+5. After approval, tag the verified commit with `v<version>` from the root package. Create the release from that tag. Attach the standalone HTML, both ZIPs and the teaser. The verification and Pages workflows do not create tags.
+
+For other static hosting, extract `Starlight-Sleigh-Web.zip` and serve its contents together. Keep the relative links intact. To use your own canonical URLs, update the site address before rebuilding.
+
+## License
+
+The [MIT License](LICENSE) covers the original game code, artwork, sound, poster and gameplay teaser, including its original music. Keep the copyright and permission notice with copies or substantial portions of the work.
+
+Three.js and the Berkshire Swash, Cinzel and Nunito fonts retain their own licenses. The web build includes `LICENSE.txt` and `THIRD-PARTY.txt`. The standalone HTML embeds both notices.

@@ -1,0 +1,8 @@
+node_modules/
+.nx/
+dist/
+test-results/
+coverage/
+package-lock.json
+Starlight Sleigh.html
+*.zip

@@ -1,0 +1,22 @@
+node_modules/
+.nx/
+dist/
+/Starlight Sleigh.html
+/Starlight-Sleigh-*.zip
+.DS_Store
+._*
+test-results/
+coverage/
+playwright-report/
+*.log
+.env
+.env.*
+*.pem
+*.key
+.npmrc
+.idea/
+.vscode/
+.codex/
+.umpire/*
+!.umpire/config.json
+!.umpire/project.md

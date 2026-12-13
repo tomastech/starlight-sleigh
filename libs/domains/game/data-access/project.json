@@ -1,0 +1,17 @@
+{
+  "name": "@sleigh/data-access",
+  "projectType": "library",
+  "sourceRoot": "libs/domains/game/data-access/src",
+  "tags": ["scope:game", "type:data-access"],
+  "targets": {
+    "lint": {
+      "command": "eslint libs/domains/game/data-access"
+    },
+    "test": {
+      "command": "node --test libs/domains/game/data-access/src/*.test.js"
+    },
+    "typecheck": {
+      "command": "tsc -p libs/domains/game/data-access/tsconfig.json"
+    }
+  }
+}

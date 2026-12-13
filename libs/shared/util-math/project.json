@@ -1,0 +1,14 @@
+{
+  "name": "@sleigh/util-math",
+  "projectType": "library",
+  "sourceRoot": "libs/shared/util-math/src",
+  "tags": ["scope:shared", "type:util"],
+  "targets": {
+    "lint": {
+      "command": "eslint libs/shared/util-math"
+    },
+    "typecheck": {
+      "command": "tsc -p libs/shared/util-math/tsconfig.json"
+    }
+  }
+}

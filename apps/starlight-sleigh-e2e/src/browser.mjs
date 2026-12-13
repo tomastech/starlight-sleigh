@@ -1,0 +1,272 @@
+import { chromium, webkit, firefox } from 'playwright'
+import { resolve } from 'node:path'
+import { readFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+
+const local = pathToFileURL(resolve('Starlight Sleigh.html')).href
+const screenshots = process.env.CAPTURE
+if (screenshots) await mkdir('test-results', { recursive: true })
+const shot = async (page, name) => {
+  if (screenshots) await page.screenshot({ path: 'test-results/' + name + '.png' })
+}
+const season = new Date(2026, 11, 13, 16, 5, 45)
+const ci = process.env.CI === 'true'
+const date = (page, when) => page.clock.setFixedTime(when)
+const ready = (page) => page.waitForSelector('#loading', { state: 'hidden' })
+const mode = (page, value) => page.waitForSelector('#game[data-mode="' + value + '"]')
+export async function play(name, host) {
+  const browserType = { chromium, webkit, firefox }[name]
+  const ff = browserType === firefox
+  const dir = ff ? await mkdtemp(tmpdir() + '/sleigh-firefox-') : null
+  const opts = {
+    viewport: { width: 1280, height: 760 },
+    deviceScaleFactor: ci ? 0.5 : 1,
+    acceptDownloads: true,
+  }
+  let context, browser
+  const errors = []
+  try {
+    if (ff) {
+      for (const folder of ['Documents', 'Downloads', 'Library/Application Support', 'Library/Caches'])
+        await mkdir(dir + '/' + folder, { recursive: true })
+      browser = await firefox.launch({
+        env: {
+          ...process.env,
+          HOME: dir,
+          CFFIXED_USER_HOME: dir,
+          TMPDIR: dir + '/',
+          MOZ_NO_REMOTE: '1',
+        },
+      })
+      context = await browser.newContext(opts)
+    } else {
+      browser = await browserType.launch(
+        browserType === chromium ? { channel: 'chromium', args: ['--enable-unsafe-swiftshader'] } : {},
+      )
+      context = await browser.newContext(opts)
+    }
+    const external = []
+    const localOnly = async (route) => {
+      if (route.request().url().startsWith(host)) return route.continue()
+      external.push(route.request().resourceType())
+      await route.abort()
+    }
+    await context.route(/^https?:/, localOnly)
+    const page = context.pages()[0] || (await context.newPage())
+    page.on('pageerror', (e) => {
+      errors.push(e.message)
+      console.error(e.message)
+    })
+    page.on('console', (m) => {
+      if (m.type() === 'error') {
+        errors.push(m.text())
+        console.error(m.text())
+      }
+    })
+    page.setDefaultTimeout(ci ? 90000 : 12000)
+    const click = (selector) => page.click('#' + selector)
+    const title = page.locator('#game')
+    await date(page, season)
+    await context.setOffline(true)
+    await page.goto(local)
+    await ready(page)
+    const ids = await page.locator('[id]').evaluateAll((els) => els.map((el) => el.id))
+    assert.equal(new Set(ids).size, ids.length)
+    await mode(page, 'title')
+    assert.match(await page.title(), /Starlight Sleigh/)
+    assert.equal(await page.locator('.digits b').first().textContent(), '11')
+    await shot(page, name + '-offline')
+    await click('instructions')
+    assert.ok(await page.locator('#helpPage').isVisible())
+    await click('gotIt')
+    await click('sound')
+    assert.equal(await page.locator('#sound').getAttribute('aria-label'), 'Enable sound')
+    await click('sound')
+    await page.keyboard.press('Space')
+    await mode(page, 'run')
+    await page.keyboard.press('p')
+    await mode(page, 'paused')
+    await click('resume')
+    await mode(page, 'over')
+    await shot(page, name + '-end')
+    await page.keyboard.press('Space')
+    await mode(page, 'run')
+    await click('pauseGame')
+    await click('quit')
+    await mode(page, 'over')
+    await click('again')
+    await mode(page, 'run')
+    await mode(page, 'over')
+    await click('return')
+    await mode(page, 'title')
+    console.error(
+      name,
+      'offline title, instructions, sound, keyboard, pause, collision, immediate retries passed',
+    )
+    await context.setOffline(false)
+    await page.goto(host)
+    await ready(page)
+    await click('leaders')
+    assert.equal(await page.locator('.row').count(), 10)
+    await page.fill('#name', 'Star Pilot')
+    await page.click('#profile button')
+    await click('close')
+    await page.reload()
+    await ready(page)
+    await click('leaders')
+    assert.match(await page.locator('.row.me').textContent(), /Star Pilot/)
+    await click('close')
+    if (browserType === chromium) {
+      const flight = await page.evaluate(async () => {
+        const boost = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }))
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+        const start = await frame()
+        boost()
+        let previous = start
+        let elapsed = 0
+        let frames = 0
+        let next = 635,
+          count = 0
+        while (elapsed < 2460) {
+          const ms = await frame()
+          elapsed += Math.min(66, ms - previous)
+          previous = ms
+          frames++
+          if (elapsed >= next) {
+            boost()
+            count++
+            next += 635
+          }
+        }
+        return {
+          fps: Math.round((frames * 1000) / (previous - start)),
+          count,
+          score: +document.getElementById('score').textContent,
+        }
+      })
+      console.error('Live keyboard flight', flight)
+      assert.ok(flight.score > 0)
+      await shot(page, 'flight')
+      await mode(page, 'over')
+      await click('rank')
+      await click('close')
+      const best = Number(await page.textContent('#bestScore'))
+      assert.ok(best >= flight.score)
+      await page.reload()
+      await ready(page)
+      assert.equal(Number(await page.textContent('#record')), best)
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.waitForFunction(() => {
+        const canvas = document.getElementById('world')
+        return Math.abs(canvas.width / canvas.height - innerWidth / innerHeight) < 0.003
+      })
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      )
+      await shot(page, 'portrait')
+    }
+    await click('preview')
+    await mode(page, 'finale')
+    await page.waitForTimeout(1100)
+    await shot(page, name + '-podium')
+    assert.equal(await page.locator('#exitPreview').isVisible(), true)
+    await click('open')
+    await shot(page, name + '-gift')
+    await page.mouse.click(page.viewportSize().width * 0.5, page.viewportSize().height * 0.5)
+    await page.waitForSelector('#save', { timeout: ci ? 150000 : 45000 })
+    await shot(page, name + '-ornament')
+    const cx = page.viewportSize().width / 2
+    await page.mouse.move(cx, 380)
+    await page.mouse.down()
+    await page.mouse.move(cx + 128, 380, { steps: 10 })
+    await page.mouse.up()
+    await shot(page, name + '-rotated')
+    const [download] = await Promise.all([page.waitForEvent('download'), click('save')])
+    assert.equal(download.suggestedFilename(), 'Starlight-Sleigh-2026.png')
+    const pixels = await readFile(await download.path())
+    assert.equal(pixels.readUInt32BE(16), 1200)
+    assert.equal(pixels.readUInt32BE(20), 1500)
+    if (screenshots) await download.saveAs('test-results/' + name + '-card.png')
+    await page.evaluate(() => {
+      Object.defineProperties(navigator, {
+        canShare: { configurable: true, value: ({ files }) => files.length === 1 },
+        share: {
+          configurable: true,
+          value: async ({ files }) => {
+            document.body.dataset.share = files[0].name + ' ' + files[0].type
+          },
+        },
+      })
+    })
+    await click('share')
+    await page.waitForFunction(
+      () => document.body.dataset.share === 'Starlight-Sleigh-2026.png image/png',
+    )
+    await click('replay')
+    await click('exitPreview')
+    await mode(page, 'title')
+    assert.equal(await page.locator('.digits b').first().textContent(), '11')
+    console.error(
+      name,
+      'local player, simulated rivals, preview, unwrapping, drag, 1200 x 1500 PNG passed',
+    )
+    await date(page, new Date(2026, 11, 24, 23, 59, 59))
+    await page.waitForFunction(() => document.querySelector('.digits b:last-child').textContent === '01')
+    await click('start')
+    await date(page, new Date(2026, 11, 25, 0, 0, 0))
+    await mode(page, 'finale')
+    assert.equal(await page.locator('#exitPreview').isVisible(), false)
+    await page.keyboard.press('Space')
+    assert.equal(await title.getAttribute('data-stage'), 'gift')
+    await date(page, new Date(2026, 11, 31, 23, 59, 55))
+    await page.reload()
+    await ready(page)
+    await mode(page, 'finale')
+    await date(page, new Date(2027, 0, 1))
+    await mode(page, 'title')
+    assert.equal(await page.textContent('#record'), '0')
+    assert.deepEqual(errors, [])
+    assert.deepEqual(external, [])
+    console.error(
+      name,
+      'Christmas midnight, Dec 31, Jan 1 rollover, no browser errors or external requests passed',
+    )
+    if (browserType === firefox) return
+    await page.close()
+    const mobile = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: ci ? 0.5 : 2,
+      isMobile: true,
+      hasTouch: true,
+    })
+    if (ci) mobile.setDefaultTimeout(90000)
+    mobile.on('pageerror', (e) => errors.push(e.message))
+    await mobile.route(/^https?:/, localOnly)
+    await date(mobile, season)
+    await mobile.goto(host)
+    await ready(mobile)
+    await mobile.tap('#start')
+    await mode(mobile, 'run')
+    await mobile.touchscreen.tap(128, 356)
+    await mobile.tap('#pauseGame')
+    await mode(mobile, 'paused')
+    await mobile.tap('#resume')
+    await mode(mobile, 'over')
+    await mobile.tap('#again')
+    await mode(mobile, 'run')
+    await mobile.setViewportSize({ width: 844, height: 390 })
+    await mode(mobile, 'over')
+    await mobile.tap('#return')
+    await mode(mobile, 'title')
+    await shot(mobile, name + '-landscape')
+    assert.deepEqual(errors, [])
+    assert.deepEqual(external, [])
+    console.error(name, 'touch play, pause, retry and orientation change passed')
+  } finally {
+    await context?.close()
+    await browser?.close()
+    if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 4 })
+  }
+}

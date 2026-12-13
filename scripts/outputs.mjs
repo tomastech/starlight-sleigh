@@ -1,0 +1,48 @@
+import { lstat, readdir, readFile } from 'node:fs/promises'
+import { lstatSync } from 'node:fs'
+import { join } from 'node:path'
+
+export const siteMedia = [
+  'starlight-sleigh-card.jpg',
+  'starlight-sleigh-icon.png',
+  'Starlight-Sleigh.mp4',
+]
+export const webFiles = [
+  'index.html',
+  'teaser.html',
+  'sitemap.xml',
+  'sleigh.js',
+  'winter.css',
+  'LICENSE.txt',
+  'THIRD-PARTY.txt',
+  ...siteMedia,
+]
+export const standalone = 'Starlight Sleigh.html'
+export const fonts = [
+  ['Berkshire Swash', 'berkshire-swash', 400],
+  ['Nunito', 'nunito', 800],
+  ['Cinzel', 'cinzel', 800],
+]
+
+export async function notices() {
+  let text = 'Three.js\n' + (await readFile('node_modules/three/LICENSE', 'utf8'))
+  for (const [family, slug] of fonts) {
+    text +=
+      '\n\n' + family + '\n' + (await readFile('node_modules/@fontsource/' + slug + '/LICENSE', 'utf8'))
+  }
+  return text
+}
+
+export function escapeNotice(text) {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+}
+
+export async function checkOutputPaths(root = '.') {
+  const dist = join(root, 'dist')
+  if (!(await lstat(dist)).isDirectory()) throw Error('Expected a local dist directory')
+  for (const entry of await readdir(dist, { withFileTypes: true })) {
+    if (!entry.isFile() || !webFiles.includes(entry.name)) throw Error('Unexpected file in dist')
+  }
+  const offline = lstatSync(join(root, standalone), { throwIfNoEntry: false })
+  if (offline && !offline.isFile()) throw Error('Expected a regular standalone file')
+}

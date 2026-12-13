@@ -1,0 +1,14 @@
+{
+  "name": "@sleigh/feature-flight",
+  "projectType": "library",
+  "sourceRoot": "libs/domains/game/feature-flight/src",
+  "tags": ["scope:game", "type:feature"],
+  "targets": {
+    "audio": {
+      "command": "node libs/domains/game/feature-flight/src/audio.mjs"
+    },
+    "lint": {
+      "command": "eslint libs/domains/game/feature-flight"
+    }
+  }
+}

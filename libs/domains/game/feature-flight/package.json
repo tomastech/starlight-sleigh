@@ -1,0 +1,12 @@
+{
+  "name": "@sleigh/feature-flight",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.js",
+  "dependencies": {
+    "@sleigh/data-access": "0.0.0",
+    "@sleigh/ui-kit-scene": "0.0.0",
+    "@sleigh/util": "0.0.0"
+  }
+}

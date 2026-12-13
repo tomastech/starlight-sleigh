@@ -1,0 +1,19 @@
+{
+  "name": "starlight-sleigh",
+  "projectType": "application",
+  "sourceRoot": "apps/starlight-sleigh/src",
+  "tags": ["scope:app", "type:app"],
+  "targets": {
+    "lint": {
+      "command": "eslint apps/starlight-sleigh"
+    },
+    "build": {
+      "command": "node scripts/build.mjs",
+      "outputs": ["{workspaceRoot}/dist", "{workspaceRoot}/Starlight Sleigh.html"]
+    },
+    "dev": {
+      "command": "node scripts/serve.mjs",
+      "dependsOn": ["build"]
+    }
+  }
+}

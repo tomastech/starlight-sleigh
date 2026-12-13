@@ -1,0 +1,46 @@
+{
+  "name": "starlight-sleigh-workspace",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^24.2 || ^26"
+  },
+  "workspaces": [
+    "apps/*",
+    "libs/domains/*/*",
+    "libs/shared/*"
+  ],
+  "scripts": {
+    "dev": "nx run starlight-sleigh:dev",
+    "build": "nx run starlight-sleigh:build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint scripts eslint.config.mjs && nx run-many -t lint",
+    "typecheck": "nx run-many -t typecheck",
+    "test": "node --test scripts/*.test.mjs && nx run-many -t test",
+    "test:browser": "npm run e2e",
+    "e2e": "nx run starlight-sleigh-e2e:e2e",
+    "art": "nx run starlight-sleigh-e2e:art",
+    "privacy": "node scripts/public-files.mjs",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run e2e && npm run privacy",
+    "package": "npm run build && node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@nx/eslint-plugin": "24.0.3",
+    "@nx/js": "24.0.3",
+    "@types/node": "22.20.7",
+    "esbuild": "0.28.2",
+    "eslint": "10.13.0",
+    "eslint-config-prettier": "10.1.8",
+    "fflate": "0.8.3",
+    "globals": "17.14.0",
+    "nx": "24.0.3",
+    "playwright": "1.65.1",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

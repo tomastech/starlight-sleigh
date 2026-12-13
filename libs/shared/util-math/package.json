@@ -1,0 +1,7 @@
+{
+  "name": "@sleigh/util-math",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.js"
+}

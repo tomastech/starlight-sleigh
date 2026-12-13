@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { checkOutputPaths } from './outputs.mjs'
+import { collectSources, screen } from './public-files.mjs'
+
+async function fixture(t) {
+  const root = await mkdtemp(join(tmpdir(), 'sleigh-check-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  return root
+}
+
+test('rejects private markers without logging their values', () => {
+  for (const value of [
+    ['pilot', 'example.com'].join('@'),
+    ['', 'Users', 'pilot', 'game'].join('/'),
+    ['C:', 'Users', 'pilot', 'build'].join('\\'),
+    'ghp_' + 'X'.repeat(36),
+    ['-----BEGIN', 'PRIVATE KEY-----'].join(' '),
+  ]) {
+    assert.throws(() => screen('fixture', value), { message: 'Review possible private data in fixture' })
+  }
+})
+
+test('the project license receives the same privacy check as source', async (t) => {
+  const root = await fixture(t)
+  const license = join(root, 'LICENSE')
+  await writeFile(license, 'Example project license')
+  assert.equal((await collectSources(root)).LICENSE.toString(), 'Example project license')
+  await writeFile(license, ['pilot', 'example.com'].join('@'))
+  await assert.rejects(collectSources(root), /possible private data/)
+})
+
+test('only approved video, social card and icon bytes can be published', async (t) => {
+  const root = await fixture(t)
+  await mkdir(join(root, 'media'))
+  for (const name of [
+    'Starlight-Sleigh.mp4',
+    'starlight-sleigh-card.jpg',
+    'starlight-sleigh-icon.png',
+  ]) {
+    const file = join(root, 'media', name)
+    await writeFile(file, 'unreviewed')
+    await assert.rejects(collectSources(root), /Review changed media/)
+    await rm(file)
+  }
+})
+
+test('source collection excludes captures and refuses unknown files or links', async (t) => {
+  const root = await fixture(t)
+  await mkdir(join(root, 'test-results'))
+  await writeFile(join(root, 'test-results', 'capture.png'), 'fixture')
+  await writeFile(join(root, 'README.md'), 'Public')
+  assert.deepEqual(Object.keys(await collectSources(root)), ['README.md'])
+  await writeFile(join(root, '.env'), 'fixture')
+  await assert.rejects(collectSources(root), /unrecognized/)
+  await rm(join(root, '.env'))
+  await symlink('README.md', join(root, 'AGENTS.md'))
+  await assert.rejects(collectSources(root), /unrecognized/)
+})
+
+test('a stale file or linked asset cannot enter the Pages artifact', async (t) => {
+  const root = await fixture(t)
+  const dist = join(root, 'dist')
+  await mkdir(dist)
+  await writeFile(join(dist, 'index.html'), 'fixture')
+  await checkOutputPaths(root)
+  await writeFile(join(dist, 'notes.txt'), 'fixture')
+  await assert.rejects(checkOutputPaths(root), /Unexpected/)
+  await rm(join(dist, 'notes.txt'))
+  await symlink('index.html', join(dist, 'winter.css'))
+  await assert.rejects(checkOutputPaths(root), /Unexpected/)
+})

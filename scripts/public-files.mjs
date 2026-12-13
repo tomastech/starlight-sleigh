@@ -1,0 +1,141 @@
+import { createHash } from 'node:crypto'
+import { readFile, readdir } from 'node:fs/promises'
+import { join, posix } from 'node:path'
+import { checkOutputPaths, escapeNotice, notices, standalone, webFiles, siteMedia } from './outputs.mjs'
+
+const reviewedMedia = new Map([
+  ['media/Starlight-Sleigh.mp4', '0511e0e90b5ed3741ca6e67a22bf2a3d6d467994841ba75f586f518c677e2102'],
+  [
+    'media/starlight-sleigh-card.jpg',
+    '67ef6d84036068d1a310fd27f33c566811601c3d66b7e05acd239df2daddd923',
+  ],
+  [
+    'media/starlight-sleigh-icon.png',
+    '2e9a0114fb88f622c0d7090f57d6b6c00ca0824ba28d74e0be9a10dd2c80b073',
+  ],
+  ['media/starlight-sleigh.jpg', '037bfae7ae7efeec25dba8544dad6ff3707710fbd05b08b47970eb26505ae5cc'],
+])
+
+const rootFiles = [
+  ...reviewedMedia.keys(),
+  '.agents/skills/verify-starlight/SKILL.md',
+  '.github/workflows/pages.yml',
+  '.github/workflows/verify.yml',
+  '.gitignore',
+  '.prettierignore',
+  '.prettierrc.json',
+  '.umpire/config.json',
+  '.umpire/project.md',
+  'AGENTS.md',
+  'LICENSE',
+  'README.md',
+  'eslint.config.mjs',
+  'nx.json',
+  'package-lock.json',
+  'package.json',
+  'tsconfig.base.json',
+]
+
+const localOnly = new Set([
+  '.git',
+  '.nx',
+  '.codex',
+  '.vscode',
+  '.idea',
+  'coverage',
+  'dist',
+  'test-results',
+  'playwright-report',
+  standalone,
+  'Starlight-Sleigh-Source.zip',
+  'Starlight-Sleigh-Web.zip',
+])
+
+const projectFile =
+  /^(?:apps\/[\w-]+|libs\/(?:domains\/[\w-]+|shared)\/[\w-]+)\/(?:(?:package|project|tsconfig)\.json|src\/[\w.-]+\.(?:js|mjs|css|html))$/
+const script = /^scripts\/[a-z][\w.-]*\.mjs$/
+const signals = [
+  /(?:\/(?:Users|home)\/[^/\s]+|[a-z]:[\\/]+Users[\\/]+[^\\/\s]+|file:\/\/\/)/i,
+  /[\w.+-]{1,64}@[\w.-]+\.[a-z]{2,}\b/i,
+  /-----BEGIN [\w ]*PRIVATE KEY-----/,
+  /\b(?:gh[pousr]_[\w-]{30,}|github_pat_[\w-]{40,}|npm_[\w-]{30,}|AKIA[A-Z0-9]{16})\b/,
+  /https?:\/\/[^/\s]+:[^/\s]+@/i,
+]
+
+export function screen(name, text) {
+  if (text.includes('\0') || signals.some((pattern) => pattern.test(text))) {
+    throw Error('Review possible private data in ' + name)
+  }
+}
+
+export async function collectSources(root = '.') {
+  const sources = {}
+  async function visit(directory) {
+    for (const entry of await readdir(join(root, directory), { withFileTypes: true })) {
+      const relative = posix.join(directory, entry.name)
+      if (localOnly.has(relative) || entry.name === 'node_modules' || entry.name === '.DS_Store')
+        continue
+      if (entry.isDirectory()) {
+        await visit(relative)
+        continue
+      }
+      if (
+        !entry.isFile() ||
+        !(rootFiles.includes(relative) || projectFile.test(relative) || script.test(relative))
+      ) {
+        throw Error('Review unrecognized source path in ' + (directory || 'workspace root'))
+      }
+      const bytes = await readFile(join(root, relative))
+      if (reviewedMedia.has(relative)) {
+        if (createHash('sha256').update(bytes).digest('hex') !== reviewedMedia.get(relative)) {
+          throw Error('Review changed media before publishing ' + relative)
+        }
+      } else {
+        screen(relative, new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+      }
+      sources[relative] = bytes
+    }
+  }
+  await visit('')
+  return sources
+}
+
+export async function releaseFiles() {
+  const sources = await collectSources()
+  for (const name of rootFiles) {
+    if (!sources[name]) throw Error('Missing source file ' + name)
+  }
+  await checkOutputPaths()
+  const site = {}
+  const license = sources.LICENSE.toString()
+  const thirdParty = await notices()
+  for (const name of webFiles) {
+    const bytes = await readFile(join('dist', name))
+    site[name] = bytes
+    if (siteMedia.includes(name)) {
+      if (!bytes.equals(sources['media/' + name]))
+        throw Error('Published media changed since review: ' + name)
+      continue
+    }
+    const text = bytes.toString()
+    if (name === 'THIRD-PARTY.txt') {
+      if (text !== thirdParty) throw Error('Third-party notices differ from installed licenses')
+    } else if (name === 'LICENSE.txt') {
+      if (text !== license) throw Error('Project license differs from source')
+    } else {
+      screen(name, text)
+    }
+  }
+  const offline = await readFile(standalone, 'utf8')
+  const included = escapeNotice(license + '\n' + thirdParty)
+  if (!offline.includes(included)) throw Error('Missing standalone notices')
+  screen(standalone, offline.replace(included, ''))
+  console.log(
+    'Checked %d source files, %d site files and the standalone game.',
+    Object.keys(sources).length,
+    webFiles.length,
+  )
+  return { sources, site }
+}
+
+if (import.meta.main) await releaseFiles()

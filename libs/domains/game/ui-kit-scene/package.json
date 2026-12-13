@@ -1,0 +1,12 @@
+{
+  "name": "@sleigh/ui-kit-scene",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.js",
+  "dependencies": {
+    "@sleigh/util": "0.0.0",
+    "@sleigh/util-math": "0.0.0",
+    "three": "0.187.0"
+  }
+}

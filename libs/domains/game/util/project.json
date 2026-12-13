@@ -1,0 +1,17 @@
+{
+  "name": "@sleigh/util",
+  "projectType": "library",
+  "sourceRoot": "libs/domains/game/util/src",
+  "tags": ["scope:game", "type:util"],
+  "targets": {
+    "lint": {
+      "command": "eslint libs/domains/game/util"
+    },
+    "test": {
+      "command": "node --test libs/domains/game/util/src/*.test.js"
+    },
+    "typecheck": {
+      "command": "tsc -p libs/domains/game/util/tsconfig.json"
+    }
+  }
+}

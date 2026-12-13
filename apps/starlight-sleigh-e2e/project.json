@@ -1,0 +1,20 @@
+{
+  "name": "starlight-sleigh-e2e",
+  "projectType": "application",
+  "sourceRoot": "apps/starlight-sleigh-e2e/src",
+  "tags": ["scope:app", "type:e2e"],
+  "implicitDependencies": ["starlight-sleigh"],
+  "targets": {
+    "lint": {
+      "command": "eslint apps/starlight-sleigh-e2e"
+    },
+    "e2e": {
+      "command": "node apps/starlight-sleigh-e2e/src/presentation.mjs && node scripts/verify-game.mjs suite",
+      "dependsOn": ["^build", { "target": "audio", "projects": ["@sleigh/feature-flight"] }]
+    },
+    "art": {
+      "command": "node apps/starlight-sleigh-e2e/src/art.mjs",
+      "dependsOn": ["^build"]
+    }
+  }
+}

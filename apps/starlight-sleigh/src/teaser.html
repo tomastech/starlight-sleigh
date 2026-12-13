@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0a0f29" />
+    %%METADATA%%
+    <style>
+      %%FONTS%%
+    </style>
+    <style>
+      body {
+        margin: 0;
+        color: #fff5d5;
+        background:
+          radial-gradient(1px 1px at 17px 30px, #fff8, transparent) 0 0 / 71px 97px,
+          radial-gradient(1.5px 1.5px at 41px 82px, #ffebba99, transparent) 0 0 / 131px 163px,
+          radial-gradient(2px 2px at 12px 49px, #fff9, transparent) 0 0 / 241px 211px,
+          radial-gradient(ellipse at 60% 48%, #256764, transparent 70%),
+          linear-gradient(#060e21, #12293f 60%, #0a0f29);
+        font:
+          800 1rem/1.5 Nunito,
+          system-ui,
+          sans-serif;
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: clamp(20px, 3svh, 36px);
+        box-sizing: border-box;
+        width: min(94%, 68rem, max(36rem, 130svh));
+        min-height: 100svh;
+        margin: auto;
+        padding: 18px 0 24px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1em;
+        text-align: center;
+        color: #ffda86;
+        font:
+          800 clamp(0.75rem, 1.6vmin, 1rem)/1.5 Cinzel,
+          Georgia,
+          serif;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        text-wrap: balance;
+      }
+      header::before,
+      header::after {
+        content: '';
+        width: 10%;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, #ffda86);
+      }
+      header::after {
+        transform: rotate(180deg);
+      }
+      header span::before {
+        content: '· ';
+      }
+      video {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        background: #08112d;
+        border-radius: 12px;
+        box-shadow:
+          0 0 0 2px #f4c676,
+          0 0 0 5px #08112d,
+          0 16px 40px #060e2199;
+      }
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.25rem;
+      }
+      h1 {
+        font:
+          400 clamp(2.2rem, 5vmin, 3.25rem)/1.1 'Berkshire Swash',
+          Georgia,
+          serif;
+        margin: 0;
+        text-shadow:
+          0 3px 2px #6f391a,
+          0 5px 8px #07103199;
+      }
+      p {
+        margin: 0.6em 0 0;
+        color: #d3e6ee;
+        text-wrap: balance;
+      }
+      a {
+        white-space: nowrap;
+        text-decoration: none;
+        border: 3px solid #ffdc79;
+        border-radius: 999px;
+        padding: 0.58em 1.6em;
+        font-size: clamp(1.15rem, 2.5vmin, 1.5rem);
+        color: #fffbdf;
+        text-shadow: 0 2px 2px #790620;
+        background: linear-gradient(176deg, #ff775c, #ed3840 24%, #cc102b 63%, #9f0b20 88%, #da2634);
+        box-shadow:
+          inset 0 0 0 2px #9f351c,
+          inset 0 3px 3px 1px #ffb595,
+          0 3px 0 #9e581c,
+          0 0 26px #ffac3540;
+      }
+      a:hover {
+        filter: brightness(1.12);
+      }
+      :focus-visible {
+        outline: 3px solid white;
+        outline-offset: 6px;
+      }
+      @media (max-width: 29rem) {
+        header span {
+          display: block;
+        }
+        header span::before {
+          content: none;
+        }
+      }
+      @media (max-width: 46rem), (max-height: 34rem) {
+        footer {
+          flex-direction: column;
+          text-align: center;
+        }
+      }
+      @media (min-width: 34rem) and (max-height: 34rem) {
+        main {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) clamp(12rem, 31vw, 16rem);
+          align-items: center;
+          align-content: center;
+          width: min(94%, 125svh + 16rem);
+        }
+        header {
+          grid-column: 1 / -1;
+        }
+        h1 {
+          font-size: clamp(1.6rem, 4vw, 2rem);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>Starlight Sleigh <span>Gameplay teaser</span></div>
+      </header>
+      <video
+        controls
+        playsinline
+        preload="none"
+        poster="starlight-sleigh-card.jpg"
+        src="Starlight-Sleigh.mp4"
+        aria-label="Starlight Sleigh gameplay teaser"
+        aria-describedby="summary"
+      >
+        <a href="Starlight-Sleigh.mp4">Download the teaser</a>
+      </video>
+      <footer>
+        <div>
+          <h1>Can you beat 159?</h1>
+          <p id="summary">Watch Santa go from a three-point crash to first place in 20 seconds.</p>
+        </div>
+        <a href="./">Play the game</a>
+      </footer>
+    </main>
+  </body>
+</html>

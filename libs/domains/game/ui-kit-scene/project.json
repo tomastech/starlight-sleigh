@@ -1,0 +1,14 @@
+{
+  "name": "@sleigh/ui-kit-scene",
+  "projectType": "library",
+  "sourceRoot": "libs/domains/game/ui-kit-scene/src",
+  "tags": ["scope:game", "type:ui"],
+  "targets": {
+    "lint": {
+      "command": "eslint libs/domains/game/ui-kit-scene"
+    },
+    "test": {
+      "command": "node --test libs/domains/game/ui-kit-scene/src/*.test.js"
+    }
+  }
+}

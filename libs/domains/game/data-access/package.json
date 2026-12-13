@@ -1,0 +1,10 @@
+{
+  "name": "@sleigh/data-access",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.js",
+  "dependencies": {
+    "@sleigh/util": "0.0.0"
+  }
+}
