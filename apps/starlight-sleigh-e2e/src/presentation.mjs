@@ -4,6 +4,16 @@ import { pathToFileURL } from 'node:url'
 import { mkdir, readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
+async function checkImage(page, src, width, height) {
+  const dimensions = await page.evaluate(async (url) => {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    return [image.naturalWidth, image.naturalHeight]
+  }, src)
+  assert.deepEqual(dimensions, [width, height])
+}
+
 async function checkPreviews(browser) {
   const page = await browser.newPage({ javaScriptEnabled: false })
   await page.context().setOffline(true)
@@ -17,6 +27,7 @@ async function checkPreviews(browser) {
     const field = key.startsWith('og:') ? 'property' : 'name'
     return page.locator(`meta[${field}="${key}"]`).getAttribute('content')
   }
+  let revision
   for (const file of ['index.html', 'teaser.html']) {
     const url = file === 'index.html' ? base : base + file
     await page.goto(pathToFileURL(resolve('dist', file)).href)
@@ -26,30 +37,56 @@ async function checkPreviews(browser) {
     assert.equal(await content('og:image:height'), '630')
     assert.equal(await content('twitter:card'), 'summary_large_image')
     assert.equal(await content('og:description'), await content('description'))
-    for (const field of ['title', 'description', 'image', 'image:alt']) {
+    for (const field of ['title', 'description', 'image:alt']) {
       assert.equal(await content('og:' + field), await content('twitter:' + field))
+    }
+    revision ??= new URL(await content('og:image')).search
+    assert.match(revision, /^\?v=\d+\.\d+\.\d+$/)
+    for (const [field, card, height] of [
+      ['og:image', 'starlight-sleigh-card.jpg', 630],
+      ['twitter:image', 'starlight-sleigh-x.jpg', 600],
+    ]) {
+      assert.equal(await content(field), base + card + revision)
+      await checkImage(page, card + revision, 1200, height)
     }
     const data = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
     assert.equal(data.url, url)
     assert.equal(data['@type'], file === 'index.html' ? 'VideoGame' : 'VideoObject')
     const trailer = data.trailer ?? data
-    assert.equal(trailer.duration, 'PT20S')
+    assert.equal(trailer.duration, 'PT24S')
     assert.equal(trailer.url, base + 'teaser.html')
+    assert.equal(trailer.contentUrl, base + 'Starlight-Sleigh.mp4' + revision)
     assert.equal(trailer.contentUrl, await content('og:video'))
-    assert.equal(trailer.thumbnailUrl, await content('og:image'))
+    assert.equal(trailer.thumbnailUrl, base + 'starlight-sleigh.jpg' + revision)
+    assert.deepEqual([trailer.width, trailer.height], [1920, 1080])
+    assert.equal(await content('og:video:width'), String(trailer.width))
+    assert.equal(await content('og:video:height'), String(trailer.height))
   }
   const video = page.locator('video[controls]')
   assert.equal(base + (await video.getAttribute('src')), await content('og:video'))
   const poster = await video.getAttribute('poster')
-  assert.equal(base + poster, await content('og:image'))
-  const dimensions = await page.evaluate(async (src) => {
-    const image = new Image()
-    image.src = src
-    await image.decode()
-    return [image.naturalWidth, image.naturalHeight]
-  }, poster)
-  assert.deepEqual(dimensions, [1200, 630])
+  assert.equal(poster, 'starlight-sleigh.jpg' + revision)
+  await checkImage(page, poster, 1920, 1080)
   await page.close()
+
+  const playerPage = await browser.newPage({ offline: true, viewport: { width: 390, height: 844 } })
+  await playerPage.goto(pathToFileURL(resolve('dist/teaser.html')).href)
+  const player = playerPage.locator('video[controls]')
+  for (const [width, height, clip, cover, w, h] of [
+    [390, 844, 'Starlight-Sleigh-Vertical.mp4', 'starlight-sleigh-story.jpg', 1080, 1920],
+    [1280, 720, 'Starlight-Sleigh.mp4', 'starlight-sleigh.jpg', 1920, 1080],
+  ]) {
+    await playerPage.setViewportSize({ width, height })
+    await playerPage.waitForFunction(
+      (src) => document.querySelector('video').getAttribute('src') === src,
+      clip + revision,
+    )
+    assert.equal(await player.getAttribute('poster'), cover + revision)
+    await checkImage(playerPage, cover + revision, w, h)
+    const box = await player.boundingBox()
+    assert.ok(box && box.width > 0 && Math.abs(box.width / box.height - w / h) < 0.01)
+  }
+  await playerPage.close()
 }
 
 async function checkLanguages(browser) {

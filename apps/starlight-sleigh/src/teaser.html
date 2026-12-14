@@ -65,13 +65,18 @@
       video {
         width: 100%;
         aspect-ratio: 16 / 9;
-        object-fit: cover;
+        object-fit: contain;
         background: #08112d;
         border-radius: 12px;
         box-shadow:
           0 0 0 2px #f4c676,
           0 0 0 5px #08112d,
           0 16px 40px #060e2199;
+      }
+      video.vertical {
+        align-self: center;
+        width: min(100%, max(10rem, (100svh - 19rem) * 9 / 16));
+        aspect-ratio: 9 / 16;
       }
       footer {
         display: flex;
@@ -131,6 +136,18 @@
           text-align: center;
         }
       }
+      @media (max-width: 29rem) and (max-height: 45rem) {
+        main,
+        footer {
+          gap: 14px;
+        }
+        h1 {
+          font-size: 8.5vw;
+        }
+        p {
+          font-size: 0.875rem;
+        }
+      }
       @media (min-width: 34rem) and (max-height: 34rem) {
         main {
           display: grid;
@@ -157,17 +174,42 @@
         controls
         playsinline
         preload="none"
-        poster="starlight-sleigh-card.jpg"
-        src="Starlight-Sleigh.mp4"
+        poster="starlight-sleigh.jpg%%REVISION%%"
+        src="Starlight-Sleigh.mp4%%REVISION%%"
         aria-label="Starlight Sleigh gameplay teaser"
         aria-describedby="summary"
       >
-        <a href="Starlight-Sleigh.mp4">Download the teaser</a>
+        <a href="Starlight-Sleigh.mp4%%REVISION%%">Download the teaser</a>
       </video>
+      <script>
+        const player = document.querySelector('video')
+        const tall = matchMedia('(max-aspect-ratio: 3/4)')
+        const landscape = {
+          poster: player.getAttribute('poster'),
+          src: player.getAttribute('src'),
+        }
+        const portrait = {
+          poster: 'starlight-sleigh-story.jpg%%REVISION%%',
+          src: 'Starlight-Sleigh-Vertical.mp4%%REVISION%%',
+        }
+        function selectCut() {
+          const cut = tall.matches ? portrait : landscape
+          player.classList.toggle('vertical', tall.matches)
+          player.poster = cut.poster
+          player.src = cut.src
+        }
+        if (tall.matches) selectCut()
+        tall.addEventListener('change', selectCut)
+        player.addEventListener('play', () => tall.removeEventListener('change', selectCut), {
+          once: true,
+        })
+      </script>
       <footer>
         <div>
-          <h1>Can you beat 159?</h1>
-          <p id="summary">Watch Santa go from a three-point crash to first place in 20 seconds.</p>
+          <h1>One sleigh. 20 stops.</h1>
+          <p id="summary">
+            Fly with Santa and three kittens from the French Riviera to Shanghai in 24 seconds.
+          </p>
         </div>
         <a href="./">Play the game</a>
       </footer>

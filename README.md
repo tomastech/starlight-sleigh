@@ -1,10 +1,10 @@
 # Starlight Sleigh · Race to Christmas
 
-**[Play the game](https://tomastech.github.io/starlight-sleigh/)** · [Watch the 20-second teaser](https://tomastech.github.io/starlight-sleigh/teaser.html) · [Download for offline play](https://github.com/tomastech/starlight-sleigh/releases/latest/download/Starlight-Sleigh.html)
+**[Play the game](https://tomastech.github.io/starlight-sleigh/)** · [Watch the 24-second teaser](https://tomastech.github.io/starlight-sleigh/teaser.html) · [Download for offline play](https://github.com/tomastech/starlight-sleigh/releases/latest/download/Starlight-Sleigh.html)
 
 [![Santa, three kittens and a reindeer fly over a snowy village. Play Starlight Sleigh.](media/starlight-sleigh.jpg)](https://tomastech.github.io/starlight-sleigh/)
 
-How many chimneys can you clear before Christmas? Guide Santa through candy arches, collect bells and race nine North Pole rivals. Come back on Christmas Day to unwrap your keepsake.
+Take off from Cagnes-sur-Mer with Santa and three kittens. Fly through candy arches, deliver presents and watch for little robots at work on the rooftops. Can you make it through all 20 stops? Come back on Christmas Day to unwrap your keepsake.
 
 Open the game in a browser with WebGL 2. You can also download the standalone HTML and open it directly. The file includes the game, fonts and licenses.
 
@@ -20,7 +20,9 @@ Open [Starlight Sleigh](https://tomastech.github.io/starlight-sleigh/) online, t
 
 Launch the installed app once while online and let the title screen load. Solo flight, the route and music then work offline while your device retains the game files. Friends boards and the teaser need a connection. The app can have its own saved scores and settings. Close all game windows and reopen online to pick up an update.
 
-Share the game link to send friends straight to the starting line. Share the [teaser page](https://tomastech.github.io/starlight-sleigh/teaser.html) to challenge them to beat 159 points. Both links include a preview image. The [MP4](https://tomastech.github.io/starlight-sleigh/Starlight-Sleigh.mp4) also includes cover art and the play link.
+Share the game link to send friends straight to the starting line. The [teaser page](https://tomastech.github.io/starlight-sleigh/teaser.html) shows a vertical cut on tall screens and a landscape cut elsewhere. Both links include preview images.
+
+[Download the social kit](https://github.com/tomastech/starlight-sleigh/releases/latest/download/Starlight-Sleigh-Social.zip) for four video formats, matching covers, link cards, an avatar and ready-to-use captions. See the [format guide](SOCIAL.md) for dimensions and image descriptions.
 
 ## Fly
 
@@ -30,7 +32,7 @@ Select **Language** beside **How to play** on the title screen. The game starts 
 
 Watch the kittens on a long descent. They float above the presents and the front rail, then bounce back into place when you climb. Their movement does not change gate clearance. Turn on reduced motion in your device settings to keep them seated.
 
-The teaser theme plays softly on the title screen, picks up speed as you fly and adds a bell part during Starlight Surge. If your browser needs a gesture to start audio, tap the speaker on the title screen or start flying. The speaker controls both music and effects. Both work offline.
+The game's theme plays softly on the title screen, picks up speed as you fly and adds a bell part during Starlight Surge. If your browser needs a gesture to start audio, tap the speaker on the title screen or start flying. The speaker controls both music and effects. Both work offline.
 
 Watch the air curl under the hooves and along the sleigh runners. If you clip a gate, the struck part recoils and the team tumbles into snow. Press Space or tap the sky during the fall to retry as soon as the initial hit passes.
 
@@ -144,7 +146,7 @@ npm run check
 | `npm run e2e`          | Build, measure audio, check ten screen sizes and play both versions.                   |
 | `npm run art`          | Check the title, scenery loop, pickups, Surge and reduced motion in Chromium.          |
 | `npm run privacy`      | Screen the current source, site and standalone file after a build.                     |
-| `npm run package`      | Rebuild, screen the files and create the source and web ZIPs.                          |
+| `npm run package`      | Rebuild, screen the files and create the source, web and social ZIPs.                  |
 
 `npm run check` runs formatting, lint, type checks, tests, browser checks and privacy screening. `npm run test:browser` also runs the browser suite. Use `BROWSERS=chromium` to limit gameplay checks. Audio and layout use Chromium. Use `CAPTURE=1` to keep screenshots in `test-results/`.
 
@@ -154,17 +156,17 @@ The browser suite uses temporary profiles and simulated dates. It saves a real P
 
 The web build generates canonical links, Open Graph and X cards, structured data for the game and video, and [a sitemap](https://tomastech.github.io/starlight-sleigh/sitemap.xml). The game page links to the teaser from **How to play**. Playing the game requires no video download.
 
-Edit [metadata.mjs](scripts/metadata.mjs) when changing the public address, install manifest or teaser details. Keep the trailing slash on the site URL. [Media](media/) contains the social card, app icons and portrait and landscape install previews. The browser tests check both share pages with JavaScript disabled and verify Chromium installation requirements and offline play.
+Edit [metadata.mjs](scripts/metadata.mjs) when changing the public address, install manifest or teaser details. Keep the trailing slash on the site URL. Update `mediaRevision` when replacing the shared artwork or video in [media](media/). The browser tests check both share pages with JavaScript disabled, the responsive player, Chromium installation requirements and offline play.
 
 The hosted game registers a service worker on HTTPS or localhost. Each build hashes the worker and the public game files listed in [outputs.mjs](scripts/outputs.mjs). Only that set is cached for offline use. The worker leaves Friends requests, query strings, screenshots, the teaser and other sites alone. Serve the manifest as `application/manifest+json` and both scripts as JavaScript. The standalone HTML needs no installation or service worker.
 
 ## Release checklist
 
-1. Run `npm run check` and `npm run package`. Review the source list, embedded assets, attribution and notices. The automated screen detects common private paths, email addresses and credentials. It verifies the approved poster, card, icon and teaser by SHA-256. Review changed media and metadata before updating their hashes in `scripts/public-files.mjs`.
+1. Run `npm run check` and `npm run package`. Review the source list, embedded assets, attribution and notices. The automated screen detects common private paths, email addresses and credentials. It verifies every approved image and video by SHA-256. Review changed media and metadata before updating their hashes in `scripts/public-files.mjs`.
 2. Extract `Starlight-Sleigh-Source.zip` into an empty directory. Repeat the install and build there. Compare `dist/` and `Starlight Sleigh.html` with the reviewed files.
 3. Confirm the root package version and public author identity. Inspect the staged files, including hidden configuration. Keep builds, raw captures, archives and caches out of source control.
 4. Select GitHub Actions as the Pages source. Run **Deploy to GitHub Pages** manually from `main` at the reviewed revision. The workflow reruns verification in Chromium and publishes the verified `dist/` directory. Check both share previews, teaser playback, flight and reload on the deployed site.
-5. After approval, tag the verified commit with `v<version>` from the root package. Create the release from that tag. Attach the standalone HTML, both ZIPs and the teaser. The verification and Pages workflows do not create tags.
+5. After approval, tag the verified commit with `v<version>` from the root package. Create the release from that tag. Attach the standalone HTML, the source, web and social ZIPs and the landscape teaser. The verification and Pages workflows do not create tags.
 
 For other static hosting, extract `Starlight-Sleigh-Web.zip` and serve its contents together. Keep the relative links intact. To use your own canonical URLs, update the site address before rebuilding.
 

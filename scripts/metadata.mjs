@@ -37,27 +37,31 @@ export const manifest = {
     },
   ],
 }
-const image = site + 'starlight-sleigh-card.jpg'
-const video = site + 'Starlight-Sleigh.mp4'
-const alt = 'A reindeer pulls Santa and three kittens over a snowy village beneath the northern lights.'
+export const mediaRevision = '?v=1.4.1'
+const image = site + 'starlight-sleigh-card.jpg' + mediaRevision
+const video = site + 'Starlight-Sleigh.mp4' + mediaRevision
+const alt =
+  'Starlight Sleigh. Santa and three kittens follow a red-nosed reindeer over snowy rooftops under the northern lights.'
 const teaser = {
   '@type': 'VideoObject',
   name: 'Starlight Sleigh · Gameplay Teaser',
   description:
-    'From a three-point crash to first place in 20 seconds. Watch Santa collect bells, trigger Starlight Surge and unwrap a Christmas keepsake.',
+    'Take off from Cagnes-sur-Mer with Santa and three kittens. Meet a rooftop robot, catch a candy boost and fly over Shanghai in 24 seconds.',
   url: site + 'teaser.html',
-  thumbnailUrl: image,
+  thumbnailUrl: site + 'starlight-sleigh.jpg' + mediaRevision,
   contentUrl: video,
   encodingFormat: 'video/mp4',
-  duration: 'PT20S',
-  uploadDate: '2026-12-13T15:53:57Z',
+  width: 1920,
+  height: 1080,
+  duration: 'PT24S',
+  uploadDate: '2026-12-14',
   inLanguage: 'en',
 }
 const game = {
   '@type': 'VideoGame',
   name: 'Starlight Sleigh · Race to Christmas',
   description:
-    'Fly Santa’s sleigh through candy arches, collect bells and race for the Christmas podium. Play this free 3D game on your phone or computer.',
+    'Fly Santa and three kittens through candy arches at 20 stops around the world. Deliver presents and chase your best score in this free Christmas game.',
   url: site,
   image,
   inLanguage: 'en',
@@ -73,7 +77,7 @@ export function metadata(page, friends = false) {
   if (page === 'game' && friends) {
     item.playMode = [game.playMode, 'https://schema.org/MultiPlayer']
     item.description =
-      'Fly Santa’s sleigh through candy arches and race for the Christmas podium. Invite friends with a QR code and compete on a shared leaderboard.'
+      'Fly Santa and three kittens around the world in this free Christmas game. Deliver presents at 20 stops and challenge friends on a shared leaderboard.'
   }
   const { name, description, url } = item
   const title = page === 'teaser' ? name : 'Starlight Sleigh · Free Christmas Flying Game'
@@ -94,12 +98,12 @@ export function metadata(page, friends = false) {
     'og:video': video,
     'og:video:secure_url': video,
     'og:video:type': 'video/mp4',
-    'og:video:width': 1600,
-    'og:video:height': 900,
+    'og:video:width': teaser.width,
+    'og:video:height': teaser.height,
     'twitter:card': 'summary_large_image',
     'twitter:title': name,
     'twitter:description': description,
-    'twitter:image': image,
+    'twitter:image': site + 'starlight-sleigh-x.jpg' + mediaRevision,
     'twitter:image:alt': alt,
   }
   const schema = JSON.stringify({ '@context': 'https://schema.org', ...item }).replaceAll('<', '\\u003c')
@@ -118,8 +122,8 @@ export function metadata(page, friends = false) {
           '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
         ]
       : [
-          '<link rel="icon" type="image/png" sizes="192x192" href="starlight-sleigh-icon.png">',
-          '<link rel="apple-touch-icon" sizes="192x192" href="starlight-sleigh-icon.png">',
+          `<link rel="icon" type="image/png" sizes="192x192" href="starlight-sleigh-icon.png${mediaRevision}">`,
+          '<link rel="apple-touch-icon" sizes="180x180" href="sleigh-apple.png">',
         ]),
     ...Object.entries(tags).map(([key, value]) => {
       const field = key.startsWith('og:') ? 'property' : 'name'

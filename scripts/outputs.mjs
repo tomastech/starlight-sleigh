@@ -13,10 +13,29 @@ export const coreFiles = [
   ...manifest.icons.map(({ src }) => src),
 ]
 
-export const siteMedia = [
+export const socialMedia = [
+  'Starlight-Sleigh.mp4',
+  'Starlight-Sleigh-Square.mp4',
+  'Starlight-Sleigh-Feed.mp4',
+  'Starlight-Sleigh-Vertical.mp4',
+  'starlight-sleigh.jpg',
   'starlight-sleigh-card.jpg',
+  'starlight-sleigh-x.jpg',
+  'starlight-sleigh-github.jpg',
+  'starlight-sleigh-square.jpg',
+  'starlight-sleigh-portrait.jpg',
+  'starlight-sleigh-story.jpg',
+  'sleigh-512.png',
+]
+
+export const siteMedia = [
+  'starlight-sleigh.jpg',
+  'starlight-sleigh-card.jpg',
+  'starlight-sleigh-x.jpg',
+  'starlight-sleigh-story.jpg',
   'starlight-sleigh-icon.png',
   'Starlight-Sleigh.mp4',
+  'Starlight-Sleigh-Vertical.mp4',
   'sleigh-apple.png',
   ...manifest.icons.map(({ src }) => src),
   ...manifest.screenshots.map(({ src }) => src),

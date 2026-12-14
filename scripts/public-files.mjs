@@ -10,16 +10,45 @@ const reviewedMedia = new Map([
   ['media/sleigh-maskable.png', '4c8898fe147242c35f50d63fcf2c99ee7c5c956db77870285b24ba60f891c0f2'],
   ['media/sleigh-tall.jpg', '1f66c2395d7365a10714285ba24284104b05eaf481dcc34740240be454bd1e43'],
   ['media/sleigh-wide.jpg', '677962593e9c585033eebfc26cce4615f61aae06520ec017e7c243b284e94bbb'],
-  ['media/Starlight-Sleigh.mp4', '0511e0e90b5ed3741ca6e67a22bf2a3d6d467994841ba75f586f518c677e2102'],
+  [
+    'media/Starlight-Sleigh-Feed.mp4',
+    '511b6ba464f38199e7d990705078cc9c9eb61c073358beab8bfacb6cb0a2f402',
+  ],
+  [
+    'media/Starlight-Sleigh-Square.mp4',
+    '86d8c06380980c0eb4260824a70fa44c9d8119c961b57a765c170c362fd9c302',
+  ],
+  [
+    'media/Starlight-Sleigh-Vertical.mp4',
+    '345c50fff150edc8700db3b84cf6572d4615c806c5472e07e5765f64d4645c02',
+  ],
+  ['media/Starlight-Sleigh.mp4', 'f426fbfee330b8fd355e62282c0acc2347974cc0a09a09c86b69eb0d38aeae7c'],
   [
     'media/starlight-sleigh-card.jpg',
-    '67ef6d84036068d1a310fd27f33c566811601c3d66b7e05acd239df2daddd923',
+    '2e3dd081ee6f15806488f6b22e6227663acdbda0aa0c9913acc22d97ddf3e591',
+  ],
+  [
+    'media/starlight-sleigh-github.jpg',
+    'c1e940a449935c6ab205314808d84ff632d0046e242bbc338167db9e8641e8bf',
   ],
   [
     'media/starlight-sleigh-icon.png',
-    '2e9a0114fb88f622c0d7090f57d6b6c00ca0824ba28d74e0be9a10dd2c80b073',
+    '79928c4e8612d0ddb7104c4b106a22ebc301a100c32b1d6b6f82feab3981bcd2',
   ],
-  ['media/starlight-sleigh.jpg', '037bfae7ae7efeec25dba8544dad6ff3707710fbd05b08b47970eb26505ae5cc'],
+  [
+    'media/starlight-sleigh-portrait.jpg',
+    '18324437aeef1bad4fe3c0079e283a2f105638eb85b4d08273edf40e6b61cbaf',
+  ],
+  [
+    'media/starlight-sleigh-square.jpg',
+    '6cc3577e59fc66adb179132ca4975314c7c4538506a9163b485afe61fb1cf3e9',
+  ],
+  [
+    'media/starlight-sleigh-story.jpg',
+    '0b5c2c791b20002767d6b485309dd925c3f3d613614a799343c0b8b3d1b3fbb6',
+  ],
+  ['media/starlight-sleigh-x.jpg', '07c1561c454a4f3231be9e517a2d529de46ec47fefb44e038a9d6700aa90842d'],
+  ['media/starlight-sleigh.jpg', '3fb8c1ae8e737ee70048179bbdd354ee37cb5ee1a2933761f4b235d731d1c21b'],
 ])
 
 const rootFiles = [
@@ -35,6 +64,7 @@ const rootFiles = [
   'AGENTS.md',
   'LICENSE',
   'README.md',
+  'SOCIAL.md',
   'eslint.config.mjs',
   'nx.json',
   'package-lock.json',
@@ -57,6 +87,7 @@ const localOnly = new Set([
   standalone,
   'Starlight-Sleigh-Source.zip',
   'Starlight-Sleigh-Web.zip',
+  'Starlight-Sleigh-Social.zip',
 ])
 
 const projectFile =

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { checkOutputPaths, siteMedia } from './outputs.mjs'
+import { checkOutputPaths, siteMedia, socialMedia } from './outputs.mjs'
 import { collectSources, screen } from './public-files.mjs'
 
 async function fixture(t) {
@@ -41,7 +41,7 @@ test('the project license receives the same privacy check as source', async (t) 
 test('only approved public artwork and video bytes can be published', async (t) => {
   const root = await fixture(t)
   await mkdir(join(root, 'media'))
-  for (const name of siteMedia) {
+  for (const name of new Set([...siteMedia, ...socialMedia])) {
     const file = join(root, 'media', name)
     await writeFile(file, 'unreviewed')
     await assert.rejects(collectSources(root), /Review changed media/)

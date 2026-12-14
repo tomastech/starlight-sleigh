@@ -2,7 +2,7 @@ import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
 import { CONFIG } from '@sleigh/util'
 import { copyFile, readFile, mkdir, writeFile } from 'node:fs/promises'
-import { manifest, metadata, sitemap } from './metadata.mjs'
+import { manifest, mediaRevision, metadata, sitemap } from './metadata.mjs'
 import {
   checkOutputPaths,
   coreFiles,
@@ -103,7 +103,10 @@ await Promise.all([
   ),
   writeFile(
     'dist/teaser.html',
-    teaser.replace('%%METADATA%%', () => metadata('teaser')).replace('%%FONTS%%', () => fontFaces),
+    teaser
+      .replace('%%METADATA%%', () => metadata('teaser'))
+      .replaceAll('%%REVISION%%', mediaRevision)
+      .replace('%%FONTS%%', () => fontFaces),
   ),
   writeFile('dist/sitemap.xml', sitemap),
   writeFile('dist/manifest.webmanifest', JSON.stringify(manifest, null, 2) + '\n'),
