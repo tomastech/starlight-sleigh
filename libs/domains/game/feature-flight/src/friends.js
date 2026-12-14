@@ -1,15 +1,7 @@
 import qrcode from 'qrcode-generator'
 import { createFriends, friendsAPI, inviteRoom } from '@sleigh/data-access'
 
-const errors = {
-  taken: 'That nickname is taken. Try another.',
-  invalid: 'Check the invite and use only letters A–Z and digits.',
-  full: 'This board already has 16 players.',
-  expired: 'That board expired or no longer exists.',
-  missing: 'Your entry is no longer on this board.',
-  busy: 'No room for a new board right now. Try again later.',
-  changed: 'Your board changed in another tab. Reopen Friends.',
-}
+const errors = new Set(['taken', 'invalid', 'full', 'expired', 'missing', 'busy', 'changed'])
 
 function drawQR(canvas, url) {
   const code = qrcode(0, 'M')
@@ -26,12 +18,13 @@ function drawQR(canvas, url) {
       if (code.isDark(y, x)) context.fillRect((x + 4) * 6, (y + 4) * 6, 6, 6)
 }
 
-export function renderRows(element, rows) {
+export function renderRows(element, rows, t, local = false) {
   element.replaceChildren(
     ...rows.map(({ me, rank, name, score }) => {
       const row = document.createElement('div')
       row.className = 'row' + (me ? ' me' : '')
-      for (const value of [rank, name + (me && name !== 'You' ? ' (you)' : ''), score]) {
+      const player = me && local && name === 'You' ? t('you') : me ? name + ' ' + t('me') : name
+      for (const value of [rank, player, score]) {
         const cell = document.createElement('span')
         cell.textContent = value
         row.appendChild(cell)
@@ -41,11 +34,19 @@ export function renderRows(element, rows) {
   )
 }
 
-export function friendsPanel({ $, show, label, on, store, notify }) {
+export function friendsPanel({ $, show, label, on, store, notify, language }) {
+  const { t } = language
   const key = document.querySelector('meta[name="sleigh-friends"]')?.content
   const rpc = friendsAPI(key, location.href)
   if (!rpc) return null
-  const storageKey = 'sleigh.friends.' + location.pathname
+  const launchPath = location.pathname.replace(/\/index\.html$/, '/')
+  let storageKey = 'sleigh.friends.' + launchPath
+  if (launchPath !== location.pathname) {
+    const legacy = 'sleigh.friends.' + location.pathname
+    try {
+      if (store.getItem(legacy)) storageKey = legacy
+    } catch {}
+  }
   let friends = createFriends(store, rpc, storageKey)
   let invitation = null
   let busy = false
@@ -54,16 +55,13 @@ export function friendsPanel({ $, show, label, on, store, notify }) {
   show('boardLabel', false)
 
   function status(message) {
-    label(
-      'friendStatus',
-      message || (friends.saved ? '' : 'Storage unavailable. This board is open for this tab only.'),
-    )
+    label('friendStatus', message || (friends.saved ? '' : t('boardSession')))
   }
   function invite(visible) {
     show('invitePanel', visible)
     $('invite').setAttribute('aria-expanded', String(visible))
     if (visible) {
-      const link = location.origin + location.pathname + '#friends=' + friends.room
+      const link = location.origin + launchPath + '#friends=' + friends.room
       $('inviteLink').value = link
       try {
         drawQR($('friendQR'), link)
@@ -89,31 +87,28 @@ export function friendsPanel({ $, show, label, on, store, notify }) {
     show('friendForm', !friends.room)
     show('joinedBoard', !!friends.room)
     if (!friends.room) {
-      renderRows($('friendRows'), [])
+      renderRows($('friendRows'), [], t)
       label('boardExpiry', '')
       invite(false)
-      label('friendsHeading', invitation ? 'You’re invited!' : 'Race your friends')
-      label(
-        'friendsIntro',
-        invitation
-          ? 'Join this board and see who can fly the farthest.'
-          : 'Invite up to 15 friends with a QR code or link.',
-      )
-      label('enterBoard', invitation ? 'Join board' : 'Create board')
+      label('friendsHeading', invitation ? t('invited') : t('race'))
+      label('friendsIntro', invitation ? t('joinIntro') : t('createIntro'))
+      label('enterBoard', invitation ? t('join') : t('create'))
     } else if (friends.board) {
       const { me, rows, expires } = friends.board
       renderRows(
         $('friendRows'),
         rows.map(([name, score], i) => ({ rank: i + 1, name, score, me: name === me })),
+        t,
       )
       label(
         'boardExpiry',
-        'Current expiry · ' +
-          new Date(expires * 1000).toLocaleDateString(undefined, {
+        t('expiry', {
+          date: new Date(expires * 1000).toLocaleDateString(language.code, {
             day: 'numeric',
             month: 'short',
             year: 'numeric',
           }),
+        }),
       )
     }
   }
@@ -127,24 +122,19 @@ export function friendsPanel({ $, show, label, on, store, notify }) {
     busy = true
     const current = friends
     for (const id of ['enterBoard', 'refreshBoard', 'confirmLeave']) $(id).disabled = true
-    status('Connecting…')
+    status(t('connecting'))
     try {
       await action()
       if (friends !== current) return
       if (friends.room === invitation) clearInvitation()
       $('friendName').value = ''
-      status(
-        friends.room && invitation ? 'You’re on another board. Leave it first to use your invite.' : '',
-      )
+      status(friends.room && invitation ? t('otherBoard') : '')
     } catch (error) {
       if (friends !== current) return
       if (error.message === 'expired' && !friends.room && invitation && !$('friendForm').hidden)
         clearInvitation()
       status(
-        errors[error.message] ||
-          (friends.pending
-            ? 'Score not sent. Refresh to retry.'
-            : 'Could not reach the board. Try again.'),
+        errors.has(error.message) ? t(error.message) : friends.pending ? t('retry') : t('unavailable'),
       )
     } finally {
       busy = false
@@ -178,10 +168,10 @@ export function friendsPanel({ $, show, label, on, store, notify }) {
   on('copyInvite', async () => {
     try {
       await navigator.clipboard.writeText($('inviteLink').value)
-      status('Invite link copied.')
+      status(t('linkCopied'))
     } catch {
       $('inviteLink').select()
-      status('Copy the selected link to share it.')
+      status(t('copyHint'))
     }
   })
   on('leaveBoard', () => confirmLeave(true))
@@ -190,10 +180,10 @@ export function friendsPanel({ $, show, label, on, store, notify }) {
   window.addEventListener('storage', (event) => {
     if (event.key !== storageKey && event.key !== null) return
     friends = createFriends(store, rpc, storageKey)
-    renderRows($('friendRows'), [])
+    renderRows($('friendRows'), [], t)
     label('boardExpiry', '')
     invite(false)
-    if ($('modal').open && selected) select(true)
+    if ($('modal').open && !$('board').hidden && selected) select(true)
   })
   return {
     acceptLink() {
@@ -207,7 +197,7 @@ export function friendsPanel({ $, show, label, on, store, notify }) {
       try {
         await friends.submit(score)
       } catch (error) {
-        notify(errors[error.message] || 'Score not sent. Open Friends to retry.')
+        notify(errors.has(error.message) ? t(error.message) : t('retryFriends'))
       }
       render()
     },

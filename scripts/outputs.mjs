@@ -1,17 +1,34 @@
 import { lstat, readdir, readFile } from 'node:fs/promises'
 import { lstatSync } from 'node:fs'
 import { join } from 'node:path'
+import { manifest } from './metadata.mjs'
+
+export const coreFiles = [
+  'index.html',
+  'sleigh.js',
+  'winter.css',
+  'register.js',
+  'manifest.webmanifest',
+  'sleigh-apple.png',
+  ...manifest.icons.map(({ src }) => src),
+]
 
 export const siteMedia = [
   'starlight-sleigh-card.jpg',
   'starlight-sleigh-icon.png',
   'Starlight-Sleigh.mp4',
+  'sleigh-apple.png',
+  ...manifest.icons.map(({ src }) => src),
+  ...manifest.screenshots.map(({ src }) => src),
 ]
 export const webFiles = [
   'index.html',
   'teaser.html',
   'sitemap.xml',
   'sleigh.js',
+  'worker.js',
+  'register.js',
+  'manifest.webmanifest',
   'winter.css',
   'LICENSE.txt',
   'THIRD-PARTY.txt',

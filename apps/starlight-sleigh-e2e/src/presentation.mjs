@@ -52,9 +52,72 @@ async function checkPreviews(browser) {
   await page.close()
 }
 
+async function checkLanguages(browser) {
+  const page = await browser.newPage({
+    locale: 'fr-CA',
+    timezoneId: 'America/New_York',
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+    offline: true,
+    reducedMotion: 'reduce',
+  })
+  if (process.env.CI === 'true') page.setDefaultTimeout(90000)
+  const errors = []
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('request', (request) => {
+    if (/^https?:/.test(request.url())) errors.push('Unexpected external request')
+  })
+  await page.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'))
+  await page.goto(pathToFileURL(resolve('Starlight Sleigh.html')).href)
+  const ready = () => page.waitForSelector('#loading', { state: 'hidden' })
+  await ready()
+  const lang = () => page.getAttribute('html', 'lang')
+  assert.equal(await lang(), 'fr')
+  assert.equal(await page.innerText('#leaders'), 'Classement')
+  await page.tap('#instructions + #language')
+  assert.equal(await page.innerText('#detected'), 'Français')
+  assert.equal(await page.getAttribute('#automatic', 'aria-pressed'), 'true')
+  await page.tap('#languageList [lang="en"]')
+  assert.equal(await lang(), 'en')
+  await page.reload()
+  await ready()
+  assert.equal(await lang(), 'en')
+  await page.press('#language', 'Enter')
+  await page.press('#automatic', 'Enter')
+  assert.equal(await lang(), 'fr')
+  await page.reload()
+  await ready()
+  assert.equal(await lang(), 'fr')
+  await page.tap('#instructions')
+  assert.equal(await page.innerText('#helpPage h2'), 'Comment jouer')
+  assert.equal(await page.locator('#helpPage strong').count(), 9)
+  assert.deepEqual(await page.locator('[data-text="throws"] strong').allTextContents(), [
+    'sucre d’orge',
+    'charbon',
+  ])
+  await page.tap('#gotIt')
+  await page.tap('#language')
+  await page.tap('#languageList [lang="ar"]')
+  assert.equal(await page.getAttribute('html', 'dir'), 'rtl')
+  await page.tap('#preview')
+  assert.equal(await page.innerText('#greeting h2'), 'ميلاد مجيد!')
+  await page.tap('#language')
+  await page.tap('#automatic')
+  assert.equal(await page.innerText('#greeting h2'), 'Joyeux Noël !')
+  await page.tap('#exitPreview')
+  await page.tap('#start')
+  assert.ok(await page.locator('#language').isHidden())
+  await page.tap('#pauseGame')
+  assert.equal(await page.innerText('#resume'), 'Reprendre')
+  assert.match(await page.getAttribute('#atlas', 'aria-label'), /Suisse/)
+  assert.deepEqual(errors, [])
+  await page.close()
+}
+
 const browser = await chromium.launch({ channel: 'chromium', args: ['--enable-unsafe-swiftshader'] })
 try {
   await checkPreviews(browser)
+  await checkLanguages(browser)
   const ci = process.env.CI === 'true'
   const page = await browser.newPage({ deviceScaleFactor: ci ? 0.5 : 1 })
   if (ci) page.setDefaultTimeout(90000)

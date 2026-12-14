@@ -1,8 +1,17 @@
 import { build } from 'esbuild'
+import { createHash } from 'node:crypto'
 import { CONFIG } from '@sleigh/util'
 import { copyFile, readFile, mkdir, writeFile } from 'node:fs/promises'
-import { metadata, sitemap } from './metadata.mjs'
-import { checkOutputPaths, escapeNotice, fonts, notices, standalone, siteMedia } from './outputs.mjs'
+import { manifest, metadata, sitemap } from './metadata.mjs'
+import {
+  checkOutputPaths,
+  coreFiles,
+  escapeNotice,
+  fonts,
+  notices,
+  standalone,
+  siteMedia,
+} from './outputs.mjs'
 const read = (path) => readFile(path, 'utf8')
 let fontFaces = ''
 const license = await read('LICENSE')
@@ -48,7 +57,7 @@ const gameAPI = publishable
   : "'none'"
 const webPolicy =
   sharedPolicy +
-  " default-src 'none'; script-src 'self'; style-src 'self'; font-src data:; img-src 'self' data: blob:; connect-src " +
+  " default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self'; font-src data:; img-src 'self' data: blob:; connect-src " +
   gameAPI +
   ';'
 await mkdir('dist', { recursive: true })
@@ -82,17 +91,33 @@ await Promise.all([
       .replace('%%POLICY%%', webPolicy)
       .replace('%%FRIENDS%%', '<meta name="sleigh-friends" content="' + publishable + '" />')
       .replace('%%METADATA%%', () => metadata('game', !!publishable))
-      .replace('%%TEASER%%', '<a href="teaser.html" target="_blank" rel="noopener">Watch the teaser</a>')
+      .replace(
+        '%%TEASER%%',
+        '<a href="teaser.html" target="_blank" rel="noopener" data-text="teaser">Watch the teaser</a>',
+      )
       .replace('%%STYLE%%', '<link rel="stylesheet" href="' + styles + '">')
-      .replace('%%SCRIPT%%', '<script src="' + script + '"></script>'),
+      .replace(
+        '%%SCRIPT%%',
+        '<script src="' + script + '"></script><script src="register.js"></script>',
+      ),
   ),
   writeFile(
     'dist/teaser.html',
     teaser.replace('%%METADATA%%', () => metadata('teaser')).replace('%%FONTS%%', () => fontFaces),
   ),
   writeFile('dist/sitemap.xml', sitemap),
+  writeFile('dist/manifest.webmanifest', JSON.stringify(manifest, null, 2) + '\n'),
+  copyFile('apps/starlight-sleigh/src/register.js', 'dist/register.js'),
   ...siteMedia.map((name) => copyFile('media/' + name, 'dist/' + name)),
   writeFile('dist/LICENSE.txt', license),
   writeFile('dist/THIRD-PARTY.txt', thirdParty),
 ])
+const worker = await read('apps/starlight-sleigh/src/worker.js')
+const digest = createHash('sha256').update(worker)
+for (const name of coreFiles) digest.update(name).update(await readFile('dist/' + name))
+const revision = digest.digest('hex')
+await writeFile(
+  'dist/worker.js',
+  worker.replace('__SLEIGH_CORE__', JSON.stringify({ revision, assets: coreFiles })),
+)
 console.log('Built Starlight Sleigh.html and dist/index.html')

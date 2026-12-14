@@ -253,26 +253,32 @@ function scroll(metal, group) {
   const { ctx, material, map } = texture(1536, 256)
   const w = ctx.canvas.width,
     h = ctx.canvas.height
-  ctx.fillStyle = gradient(ctx, ['#871026', '#e22236', '#b60e2c', '#8f0524'], 0, h)
-  ctx.fillRect(0, 0, w, h)
-  ctx.fillStyle = gradient(
-    ctx,
-    ['#3b0018ab', '#72032300', '#f3574129', '#72032300', '#3b0018ab'],
-    0,
-    w,
-    true,
-  )
-  ctx.fillRect(0, 0, w, h)
-  ctx.fillStyle = gradient(ctx, [...gold, gold[1], gold[0]], 0, w, true)
-  for (const y of [0, h - 9]) ctx.fillRect(0, y, w, 9)
-  for (const y of [18, h - 21]) ctx.fillRect(0, y, w, 3)
-  ctx.textAlign = 'center'
-  ctx.font = '400 141px "Berkshire Swash", serif'
-  ctx.fillStyle = '#650920'
-  ctx.fillText('North Pole Champions', w / 2, 181, w - 230)
-  ctx.fillStyle = gradient(ctx, ['#ffffff', gold[0], gold[1]], 61, 190)
-  ctx.fillText('North Pole Champions', w / 2, 176, w - 230)
-  for (const x of [72, w - 72]) shine(ctx, x, 128, 41, gold[0])
+  let lastTitle
+  function paint(title) {
+    if (lastTitle === title) return
+    lastTitle = title
+    ctx.fillStyle = gradient(ctx, ['#871026', '#e22236', '#b60e2c', '#8f0524'], 0, h)
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = gradient(
+      ctx,
+      ['#3b0018ab', '#72032300', '#f3574129', '#72032300', '#3b0018ab'],
+      0,
+      w,
+      true,
+    )
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = gradient(ctx, [...gold, gold[1], gold[0]], 0, w, true)
+    for (const y of [0, h - 9]) ctx.fillRect(0, y, w, 9)
+    for (const y of [18, h - 21]) ctx.fillRect(0, y, w, 3)
+    ctx.textAlign = 'center'
+    ctx.font = '400 141px "Berkshire Swash", serif'
+    ctx.fillStyle = '#650920'
+    ctx.fillText(title, w / 2, 181, w - 230)
+    ctx.fillStyle = gradient(ctx, ['#ffffff', gold[0], gold[1]], 61, 190)
+    ctx.fillText(title, w / 2, 176, w - 230)
+    for (const x of [72, w - 72]) shine(ctx, x, 128, 41, gold[0])
+    map.needsUpdate = true
+  }
 
   const n = 48
   const paper = new T.PlaneGeometry(7.98, 1.119, n, 1)
@@ -328,7 +334,8 @@ function scroll(metal, group) {
     )
     return { pole, dir, tail }
   })
-  return (t, age) => {
+  return (t, age, title) => {
+    paint(title)
     const fraction = Math.max(0.001, reveal(age / 0.869))
     banner.scale.x = fraction
     const lift = 0.037 * Math.sin(t * 2.28)
@@ -358,8 +365,8 @@ export function createPodium() {
   metal.bake()
   return {
     group,
-    update(t, _dt, { age, rows }) {
-      banner(t, age)
+    update(t, _dt, { age, rows, champions }) {
+      banner(t, age, champions)
       for (const animate of pillars) animate(t, age, rows)
     },
   }

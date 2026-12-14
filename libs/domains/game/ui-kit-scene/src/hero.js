@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { flightPose } from './flight-pose.js'
 import { createFinish } from './finish.js'
 import { sleigh } from './sleigh.js'
 import { santa } from './santa.js'
@@ -10,16 +11,16 @@ const pi = Math.PI
 const { sin, cos, exp } = Math
 const v = (x, y, z) => new T.Vector3(x, y, z)
 
-function joint(parent, x = 0, y = 0, z = 0) {
+export function joint(parent, x = 0, y = 0, z = 0) {
   const g = new T.Group()
   g.position.set(x, y, z)
   parent.add(g)
   return g
 }
 
-function sculptor(finish) {
-  const sphere = new T.SphereGeometry(1, 28, 19)
-  const bead = new T.SphereGeometry(1, 18, 12)
+export function sculptor(finish, small = false) {
+  const sphere = new T.SphereGeometry(1, small ? 14 : 28, small ? 10 : 19)
+  const bead = new T.SphereGeometry(1, small ? 10 : 18, small ? 7 : 12)
   const vertex = v(),
     normal = v(),
     tint = new T.Color()
@@ -184,18 +185,19 @@ function muzzle(head, offset = v(0.788, -0.087, 0)) {
     return sprite
   })
   let beat = 0
-  return (time, dt, danger, surge) => {
-    beat += dt * (4 + 16 * danger)
+  return (time, dt, { danger, surge, alarm, lift, joy, motion, crash }) => {
+    beat += dt * (4 + 12 * danger * motion)
     const pulse = 0.5 + 0.5 * sin(beat)
-    const size = 1 + 0.14 * pulse + 0.27 * danger + (surge ? 0.28 : 0)
+    const warmth = motion * (0.36 * lift + 0.24 * alarm + 0.28 * joy)
+    const size = 1 + 0.14 * pulse + warmth + (surge ? 0.28 : 0)
     glow.scale.setScalar(size * 1.03)
-    glow.material.opacity = 0.38 + 0.16 * pulse
+    glow.material.opacity = 0.35 + 0.14 * pulse + 0.45 * warmth
     nose.scale.setScalar(0.955 + pulse * 0.058)
-    nose.material.emissiveIntensity = 0.086 + 0.231 * pulse
+    nose.material.emissiveIntensity = 0.086 + 0.231 * pulse + 0.68 * warmth
     for (let i = 0; i < puffs.length; i++) {
       const puff = puffs[i],
         age = (time + i * 0.058) % 2.44
-      puff.visible = age < 0.917
+      puff.visible = age < 0.917 && !crash
       if (!puff.visible) continue
       puff.material.opacity = 0.46 * sin((age * pi) / 0.917)
       puff.scale.setScalar(0.17 + 0.53 * age)
@@ -238,19 +240,21 @@ function reins(group, start, end) {
     group.add(mesh)
     return geometry.attributes.position
   })
-  return (time, effort) => {
+  return (time, { pull, lift, dive, motion }) => {
     local(a, start)
     local(b, end)
+    const slack = 0.182 - 0.091 * pull + 0.091 * dive * motion
     for (let k = 0; k < ribbons.length; k++) {
       const pos = ribbons[k]
       for (let i = 0; i <= count; i++) {
         const u = i / count
         const x = a.x + (b.x - a.x) * u
+        const ripple = 0.072 * lift * sin(9 * u - 16 * time + k)
         const y =
           a.y +
           (b.y - a.y) * u +
           0.32 * sin(pi * u) * exp(-((u - 0.198) ** 2) / 0.052) -
-          sin(u * pi) * (0.182 - 0.093 * effort + 0.13 * k + 0.035 * sin(6 * u + time * 5))
+          sin(u * pi) * (slack + 0.13 * k + motion * (ripple + 0.035 * sin(6 * u + time * 5)))
         const z = a.z + (b.z * (1 - 2 * k) - a.z) * u + sin(pi * u) * (k ? -0.6 : 0.527)
         const half = 0.029 + 0.004 * cos(8 * u + time)
         pos.setXYZ(i, x, y + half, z)
@@ -266,7 +270,8 @@ function reins(group, start, end) {
 function spring(damping) {
   let x = 0,
     velocity = 0
-  return (target, dt) => {
+  return (target, dt, reset) => {
+    if (reset) x = velocity = 0
     const decay = exp(-damping * dt)
     const delta = x - target
     const step = (velocity + delta * damping) * dt
@@ -283,59 +288,104 @@ function blink(t) {
 
 export function createHero() {
   const group = new T.Group()
-  const body = joint(group)
+  const team = joint(group)
+  const body = joint(team)
   const finish = createFinish()
   const s = sculptor(finish)
-  const runners = sleigh(s, body)
-  s.bake(s.paint)
+  const { runners, ride } = sleigh(s, body)
   const rider = santa(s, body, joint)
   s.bake(s.fabric)
-  const romp = kittens(s, body)
-  const deer = reindeer(s, group)
-  s.bake()
+  const { romp, mittens } = kittens(s, body)
+  const deer = reindeer(s, team)
+  const harnessX = deer.chest.position.x
+  const lead = spring(13)
   const exhale = muzzle(deer.head, deer.noseOffset)
-  const tighten = reins(group, rider.glove, deer.buckle)
+  const tighten = reins(team, rider.glove, deer.buckle)
+  const pitch = spring(15),
+    heave = spring(24)
+  const fall = spring(36),
+    climb = spring(51),
+    turn = spring(28),
+    flinch = spring(37)
   const bob = spring(10),
     lean = spring(12),
     bounce = spring(16)
   const flutter = [spring(9), spring(12)]
-  let stride = 0
+  let stride = 0,
+    wasIdle = true
 
-  function update(t, dt, { boost = 99, vy = 0, danger = 0, idle = true, surge = false } = {}) {
-    const anticipation = boost < 0.06 ? sin((pi * boost) / 0.06) : 0
-    const impulse = boost > 0.06 ? exp(-5 * (boost - 0.06)) : 0
-    const effort = impulse * 1.25 - anticipation * 0.54
-    const speed = T.MathUtils.clamp(vy / 8, -1, 1)
+  function update(t, dt, state = {}) {
+    const pose = flightPose(t, state)
+    const { strain, shake, release, soot } = pose.coal
+    s.soot.value = soot
+    if (wasIdle && !pose.idle) pose.reset = false
+    wasIdle = pose.idle
+    const { boost, idle, reset, crash, surge, danger, motion, effort, impulse } = pose
     const sway = sin(t * 3.65)
-    const pull = bounce(effort + speed * 0.42, dt)
-    const stretch = 0.084 * sin((boost - 0.06) * 23) * exp(-boost * 5)
+    const pull = bounce(effort + pose.speed * 0.42 * motion + 0.46 * strain, dt, reset)
+    const cues = Object.assign(pose, { pull, delivery: state.delivery })
+    romp(t, dt, cues)
+    cues.dive = fall(cues.dive, dt, reset)
+    cues.lift = climb(cues.lift, dt, reset)
+    cues.speed = turn(cues.speed, dt, reset)
+    cues.alarm = flinch(cues.alarm, dt, reset)
+    const { speed, dive, lift } = cues
+    ride(t, cues)
+    team.position.y = heave(cues.dip, dt, reset)
+    team.rotation.z = pitch(idle ? 0.039 * lift - 0.096 * dive : 0, dt, reset)
+    const stretch = crash
+      ? -0.14 * cues.jolt
+      : motion * 0.052 * sin((boost - 0.06) * 23) * exp(-boost * 5) * Math.min(1, boost * 22)
     body.scale.set(1 - stretch * 0.34, 1 + stretch, 1 + stretch * 0.3)
     body.rotation.z = 0.011 * sway - pull * 0.021
-    rider.rider.rotation.z = lean(0.13 * speed + 0.125 * effort + 0.021 * sway, dt)
+    rider.rider.rotation.z =
+      lean(
+        motion * (0.13 * speed + 0.021 * sway) + 0.125 * effort - 0.15 * strain + 0.11 * release,
+        dt,
+        reset,
+      ) +
+      0.095 * shake
     rider.head.rotation.set(
       -0.084 + 0.058 * cos(t * 2.3),
       0.773 + (idle ? 0.184 : 0.064) * sin(t * 1.91),
       -0.064 + 0.041 * sin(t * 2.3),
     )
-    rider.eyes.scale.y = blink(t + 1.61)
-    romp(t, pull)
-    rider.tassel.rotation.z = bob(-0.204 * sin(t * 4.84) + effort * 0.48 + 0.18 * speed, dt)
+    rider.eyes.scale.y = blink(t + 1.61) * (1 - 0.95 * cues.jolt)
+    rider.tassel.rotation.z = bob(
+      motion * (-0.204 * sin(t * 4.84) + 0.18 * speed) + effort * 0.48 + 0.65 * shake - 0.3 * release,
+      dt,
+      reset,
+    )
     rider.tails.forEach(({ a, b }, i) => {
       a.rotation.z = -0.087 + 0.072 * sin(t * 5.94 + i) + 0.086 * pull
-      b.rotation.z = flutter[i](0.172 * sin(t * 6.01 + i + 1.7) + 0.38 * effort + 0.11 * speed, dt)
+      b.rotation.z = flutter[i](
+        motion * (0.172 * sin(t * 6.01 + i + 1.7) + 0.11 * speed) + 0.38 * effort,
+        dt,
+        reset,
+      )
     })
+    rider.perform(t, cues)
 
-    stride += dt * ((idle ? 4.26 : 7.82) + 10 * impulse + (surge ? 2 : 0))
-    deer.chest.position.y = -0.061 + 0.08 * sin(stride + 0.6) + 0.07 * pull
-    deer.chest.rotation.z = 0.049 + 0.064 * cos(stride) + pull * 0.107
+    const pace = state.modifier
+      ? (state.modifier.kind === 'candy' ? 3.2 : -1.74) * state.modifier.level
+      : 0
+    stride +=
+      dt *
+      (crash
+        ? 0.32 + 13.8 * cues.tumble
+        : (idle ? 4.26 : 7.82) + motion * (10 * impulse + (surge ? 2 : 0) + pace))
+    const bound = motion * (lift - 0.65 * dive)
+    const gather = motion * (0.81 * dive + 0.37 * lift)
+    deer.chest.position.x = harnessX + lead(idle ? 0.135 : crash ? -0.36 * effort : 0, dt, reset)
+    deer.chest.position.y =
+      -0.061 + 0.08 * sin(stride + 0.6) + 0.076 * pull + 0.053 * bound - 0.24 * cues.jolt
+    deer.chest.rotation.z = 0.049 + 0.064 * cos(stride) + pull * 0.087 + 0.046 * bound
     deer.head.rotation.set(
       -0.05,
       -0.418 + 0.142 * sin(t * 1.64),
       -0.047 + 0.074 * sin(stride + 0.43) - 0.104 * pull,
     )
-    deer.eyes.scale.y = blink(t)
-    deer.lids.visible = deer.eyes.scale.y < 0.28
-    deer.eyes.visible = !deer.lids.visible
+    deer.eyes.scale.y = blink(t) * (1 - 0.95 * cues.jolt)
     deer.tail.rotation.z = 0.106 + 0.254 * sin(stride + 0.75) - 0.152 * pull
     deer.ears.forEach((ear, i) => {
       const phase = (t + 0.14 * i) % 2.72
@@ -344,13 +394,28 @@ export function createHero() {
     })
     for (const { thigh, knee, front, sign } of deer.legs) {
       const gait = stride + sign * 0.951 + (front ? 0 : pi * 1.27)
-      const swing = sin(gait)
-      thigh.rotation.z = (front ? 0.984 : -0.672) + 0.482 * swing + (front ? 0.184 : -0.287) * pull
-      knee.rotation.z = front ? -0.665 + 0.598 * sin(gait - 0.77) : -0.203 + 0.48 * sin(gait + 0.824)
+      const swing = sin(gait) * (0.482 - 0.174 * Math.abs(bound))
+      if (front) {
+        thigh.rotation.z = 0.984 + swing + 0.184 * pull + 0.24 * gather
+        knee.rotation.z = -0.665 + 0.598 * sin(gait - 0.77) - 0.75 * gather
+      } else {
+        thigh.rotation.z = -0.672 + swing - 0.28 * pull + 0.19 * gather
+        knee.rotation.z = -0.203 + 0.42 * sin(gait + 0.824) - 0.42 * gather
+      }
     }
-    exhale(t, dt, danger, surge)
-    tighten(t, pull)
+    deer.perform(t, dt, cues, stride)
+    exhale(t, dt, cues)
+    tighten(t, cues)
   }
   update(0, 0)
-  return { group, update, runners, detail: s.detail, hooves: deer.legs.map((leg) => leg.hoof) }
+  return {
+    group,
+    update,
+    runners,
+    mittens,
+    detail: s.detail,
+    santaHead: rider.head,
+    deerHead: deer.head,
+    hooves: deer.legs.map((leg) => leg.hoof),
+  }
 }

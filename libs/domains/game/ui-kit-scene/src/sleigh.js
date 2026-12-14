@@ -10,6 +10,8 @@ const crimson = 0xc4071b
 const scarlet = 0xd0051b
 const ruby = 0x780620
 const wine = 0x4e0920
+const enamel = 0x074855
+const jade = 0x00bca3
 const tau = Math.PI * 2
 const origin = [0, 0, 0]
 const unit = [1, 1, 1]
@@ -102,6 +104,7 @@ function parcel(s, parent, x, y, z, size, tilt, wrap, ribbon, print) {
     )
   }
   s.oval(g, ribbon, [0, 0.607, 0.067], [0.131, 0.109, 0.134])
+  return g
 }
 
 const lip = [
@@ -191,12 +194,13 @@ function lacquer(s, g) {
   for (let j = 0; j <= 56; j++) {
     const { x, y: top, z: bottom } = surface.getPoint(j / 56)
     const edge = Math.min(1, j / 6, (56 - j) / 5)
-    const reflect = 0.166 * Math.sin(x * 4.3) + 0.059 * Math.sin(x * 8.6)
+    const reflect = 0.143 * Math.sin(x * 4.3) + 0.051 * Math.sin(x * 8.6)
     for (let i = 0; i < stops.length; i++) {
       const [u, z, k] = stops[i]
       const shade = k * (0.85 + 0.15 * edge + reflect)
-      p.push(x, top + (bottom - top) * u, 0.63 + (z - 0.63) * edge)
-      c.push(shade, shade, shade + 0.48 * u)
+      const belly = Math.sin(Math.PI * u)
+      p.push(x, top + (bottom - top) * u, 0.63 + (z - 0.63 + 0.018 * belly) * edge)
+      c.push(shade * (1.05 - 0.31 * u), shade, shade + 1.12 * u)
       if (j && i) {
         const n = p.length / 3 - 1
         indices.push(n - stops.length - 1, n - stops.length, n, n - stops.length - 1, n, n - 1)
@@ -218,7 +222,7 @@ function leaf(s, g, x, y, length, angle, width, curl) {
     for (let k = -1; k <= 1; k++) {
       const a = u * length
       const b = u * u * curl + k * width * r
-      pos.push(x + a * co - b * si, y + a * si + b * co, 0.676 + (k ? 0 : 0.034 * r))
+      pos.push(x + a * co - b * si, y + a * si + b * co, 0.689 + (k ? 0 : 0.034 * r))
       const shade = k < 0 ? 0.546 : k === 0 ? 1.38 : 0.965
       colors.push(shade, shade, shade)
       const n = pos.length / 3 - 1
@@ -232,8 +236,15 @@ function ornament(s, g) {
   const bead = new T.SphereGeometry(1, 7, 5)
   const pearl = (x, y, z, r, color) => s.add(g, bead, color, [x, y, z], [r, r, r * 0.747])
   const vine = (path, thickness) => {
-    const p = path.map(([x, y]) => [x, y, 0.672])
-    s.cord(g, gold, p, thickness, 7)
+    const p = path.map(([x, y]) => [x, y, 0.689])
+    s.cord(
+      g,
+      brass,
+      p.map(([x, y, z]) => [x, y - 0.013, z - 0.01]),
+      thickness,
+      6,
+    )
+    s.cord(g, gold, p, thickness, 10)
   }
   const starX = -2.251,
     starY = -0.697
@@ -271,9 +282,10 @@ function ornament(s, g) {
     leaf(s, g, x(0.452), y(-0.075), 0.304, left ? 2.882 : 0.269, 0.048, side * 0.052)
     leaf(s, g, x(1.089), y(-0.127), 0.292, left ? 3.009 : 0.146, 0.051, -side * 0.077)
     leaf(s, g, x(0.905), y(-0.231), 0.283, left ? 3.188 : -0.035, 0.036, side * 0.035)
-    sparkle(s, g, x(left ? 0.871 : 0.793), y(0.133), 0.685, 0.084)
-    for (let i = 0; i < 3; i++) pearl(x(0.517 + i * 0.151), y(-0.283 - i * 0.014), 0.668, 0.0175, honey)
-    pearl(x(1.251 * bend), y(0.143), 0.687, 0.036, honey)
+    sparkle(s, g, x(left ? 0.871 : 0.793), y(0.133), 0.693, 0.084)
+    for (let i = 0; i < 3; i++) pearl(x(0.517 + i * 0.151), y(-0.283 - i * 0.014), 0.682, 0.0175, honey)
+    pearl(x(1.251 * bend), y(0.143), 0.701, 0.04, honey)
+    pearl(x(1.251 * bend), y(0.143), 0.724, 0.029, jade)
   }
   vine(
     [
@@ -295,26 +307,106 @@ function ornament(s, g) {
   )
   leaf(s, g, -3.544, -0.258, 0.298, 3.456, 0.061, -0.016)
   leaf(s, g, -0.657, -0.318, 0.214, -0.434, 0.049, 0.106)
-  sparkle(s, g, -3.799, -0.497, 0.667, 0.064)
-  sparkle(s, g, -0.578, -0.502, 0.667, 0.064)
-  s.oval(g, wine, [starX, starY, 0.661], [0.347, 0.337, 0.062])
-  s.oval(g, ruby, [starX, starY, 0.703], [0.312, 0.31, 0.05])
+  sparkle(s, g, -3.799, -0.497, 0.689, 0.064)
+  sparkle(s, g, -0.578, -0.502, 0.689, 0.064)
+  s.oval(g, wine, [starX, starY, 0.678], [0.364, 0.354, 0.071])
+  s.oval(g, enamel, [starX, starY, 0.713], [0.326, 0.326, 0.055])
   for (const [radius, thickness, z, color] of [
-    [0.301, 0.024, 0.705, brass],
-    [0.265, 0.015, 0.729, honey],
+    [0.322, 0.029, 0.718, brass],
+    [0.313, 0.016, 0.744, honey],
+    [0.257, 0.009, 0.758, gold],
   ]) {
-    s.add(g, new T.TorusGeometry(radius, thickness, 6, 36), color, [starX, starY, z], unit)
+    s.add(g, new T.TorusGeometry(radius, thickness, 9, 48), color, [starX, starY, z], unit)
   }
-  for (let i = 0; i < 8; i++) {
-    const a = (tau * (i + 0.5)) / 8
-    pearl(starX + 0.211 * Math.cos(a), starY + 0.211 * Math.sin(a), 0.748, 0.019, honey)
+  for (let i = 0; i < 32; i++) {
+    const a = (tau * i) / 32
+    const mark = i % 4 === 0
+    pearl(
+      starX + 0.283 * Math.cos(a),
+      starY + 0.283 * Math.sin(a),
+      0.753,
+      mark ? 0.023 : 0.009,
+      mark ? light : gold,
+    )
   }
-  sparkle(s, g, starX, starY, 0.741, 0.333, 8)
-  pearl(starX, starY, 0.829, 0.064, 0xfffcdd)
+  const compass = joint(g, starX, starY, 0.779)
+  compass.name = 'North Star'
+  sparkle(s, compass, 0, 0, 0, 0.313, 8)
+  s.add(compass, new T.TorusGeometry(0.077, 0.013, 8, 24), honey, [0, 0, 0.089], unit)
+  s.add(compass, new T.IcosahedronGeometry(0.075), jade, [0, 0, 0.095], unit)
+  sparkle(s, compass, -0.012, 0.014, 0.161, 0.039)
+  return compass
 }
 
 function offset(points, dy) {
   return points.map(([x, y]) => [x, y + dy])
+}
+
+function starlight(parent) {
+  const facets = [
+    [-4.18, 0.195, 0.715],
+    [-3.29, -1.29, 0.78],
+    [-2.251, -0.697, 0.97],
+    [-1.42, -1.29, 0.78],
+    [-0.49, 0.16, 0.733],
+    [0.174, -0.635, 0.71],
+  ]
+  const glints = new T.InstancedMesh(
+    new T.PlaneGeometry(),
+    new T.ShaderMaterial({
+      transparent: true,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 at;
+        void main(){
+          at=uv*2.-1.;
+          gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 at;
+        void main(){
+          float r=length(at);
+          float rays=max(0.,1.-r-29.*abs(at.x*at.y));
+          float light=pow(max(0.,1.-r),3.);
+          gl_FragColor=vec4(vec3(1.,.72,.21)*light+vec3(1.,.94,.76)*rays,1.);
+        }
+      `,
+    }),
+    facets.length + 9,
+  )
+  glints.frustumCulled = false
+  glints.name = 'Sleigh starlight'
+  parent.add(glints)
+  const star = new T.Object3D()
+  function shine(x, y, z, size, angle) {
+    if (size < 0.022) return
+    star.position.set(x, y, z)
+    star.rotation.z = angle
+    star.scale.set(size, size * 1.28, 1)
+    star.updateMatrix()
+    glints.setMatrixAt(glints.count++, star.matrix)
+  }
+  return (t, { reduce, crash, dive, joy }) => {
+    glints.count = 0
+    if (!reduce && !crash) {
+      const beam = ((t * 0.24) % 1) * 7.5 - 5.6
+      for (const [x, y, z] of facets) {
+        const d = x + 0.23 * y - beam
+        shine(x, y, z, 0.37 * Math.exp(-19 * d * d), t * 1.6)
+      }
+      shine(-2.251, -0.697, 0.97, 0.43 * joy, t)
+      for (let i = 0; i < 8; i++) {
+        const rise = (i * 0.381 + t * 0.93) % 1
+        const x = (i < 5 ? -3.72 : -0.25) + Math.sin(i * 7) * 0.58 - rise * 0.18
+        const size = dive * Math.sin(Math.PI * rise) * (i % 3 ? 0.132 : 0.235)
+        shine(x, 0.52 + rise * 1.07, 0.82, size, t + i)
+      }
+    }
+    glints.visible = glints.count > 0
+    if (glints.visible) glints.instanceMatrix.needsUpdate = true
+  }
 }
 
 export function sleigh(s, g) {
@@ -323,9 +415,11 @@ export function sleigh(s, g) {
   lacquer(s, g)
   s.oval(g, wine, [-2.32, -0.155, 0], [1.71, 0.15, 0.59])
   s.oval(g, ruby, [-3.02, 0.02, -0.09], [0.37, 0.48, 0.54], [0, 0, 0.33])
-  parcel(s, g, -3.86, 0.329, -0.18, 0.743, 0.233, 0x087558, gold, 0xf5c751)
-  parcel(s, g, -3.364, 0.44, 0.148, 0.64, -0.145, 0x204e9a, honey, 0xcc9b5b)
-  parcel(s, g, -3.893, 0.149, 0.315, 0.43, 0.134, 0xffb438, crimson, 0xab2822)
+  const parcels = [
+    parcel(s, g, -3.86, 0.329, -0.18, 0.743, 0.233, 0x087558, gold, 0xf5c751),
+    parcel(s, g, -3.364, 0.44, 0.148, 0.64, -0.145, 0x204e9a, honey, 0xcc9b5b),
+    parcel(s, g, -3.893, 0.149, 0.315, 0.43, 0.134, 0xffb438, crimson, 0xab2822),
+  ].map((box) => ({ box, rest: box.position.y, tilt: box.rotation.z }))
   for (const sign of [-1, 1]) {
     const z = 0.61 * sign
     const line = (color, points, r, dz = 0, n = 8) =>
@@ -363,10 +457,13 @@ export function sleigh(s, g) {
       stud(x + 0.369, -1.493, -0.105, 0.105, 0.083, 0.061, bronze)
       stud(x, -1.297, -0.016, 0.12, 0.119, 0.097, brass)
       stud(x, -1.295, 0.041, 0.093, 0.092, 0.061, honey)
-      if (sign > 0) stud(x, -1.289, 0.091, 0.055, 0.052, 0.03, crimson)
+      if (sign > 0) {
+        stud(x, -1.293, 0.091, 0.067, 0.066, 0.03, enamel)
+        stud(x, -1.293, 0.113, 0.046, 0.045, 0.027, jade)
+      }
     }
     line(bronze, offset(runner, -0.036), 0.079, -0.045)
-    line(gold, runner, [0.04, 0.061, 0.067, 0.068, 0.063, 0.058, 0.042], 0, 10)
+    line(gold, runner, [0.04, 0.061, 0.067, 0.068, 0.063, 0.058, 0.042], 0, 16)
     line(honey, offset(runner.slice(0, 8), 0.02), 0.017, 0.054)
     stud(0.04, -0.865, 0, 0.066, 0.064, 0.064, sign > 0 ? honey : gold)
     stud(-4.575, -1.386, -0.011, 0.092, 0.081, 0.099, brass)
@@ -377,7 +474,7 @@ export function sleigh(s, g) {
     line(gold, under, 0.049)
     stud(-0.031, 0.071, 0.004, 0.055, 0.064, 0.053, gold)
     line(bronze, offset(lip, -0.058), 0.078)
-    line(gold, lip, 0.073, 0.021, 10)
+    line(gold, lip, 0.073, 0.021, 16)
     line(honey, offset(lip, 0.032), 0.019, 0.077)
     stud(-4.253, 0.011, 0.037, 0.097, 0.083, 0.07, brass)
     stud(-4.262, 0.029, 0.074, 0.072, 0.062, 0.047, gold)
@@ -391,6 +488,20 @@ export function sleigh(s, g) {
     }
     runners.push(tip)
   }
-  ornament(s, g)
-  return runners
+  const compass = ornament(s, g)
+  s.bake(s.paint)
+  const twinkle = starlight(g)
+  function ride(t, cues) {
+    const { motion, speed, pull, joy, dive, lift, reduce, surge, crash } = cues
+    twinkle(t, cues)
+    const light = crash ? 0 : Math.max(joy, lift, surge ? 1 : 0)
+    s.reflection.value.set(reduce ? 0 : t, light * motion)
+    compass.rotation.z = reduce ? 0 : 0.113 * Math.sin(t * 2.4) - 0.46 * speed + 0.28 * joy
+    for (const { box, rest, tilt } of parcels) {
+      const shift = (dive * 0.11 - lift * 0.05) * motion
+      box.position.y = rest + shift * box.scale.x
+      box.rotation.z = tilt - 0.129 * pull * box.scale.x + shift * tilt * 3
+    }
+  }
+  return { runners, ride }
 }

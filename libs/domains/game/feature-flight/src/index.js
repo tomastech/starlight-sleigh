@@ -1,9 +1,10 @@
 import { CONFIG, Flight } from '@sleigh/util'
 import { calendar, createSeason } from '@sleigh/data-access'
+import { createLanguage, languagePicker, translatePage } from './language.js'
 import { createSound } from './sound.js'
 import { drawLogo } from './logo.js'
 import { friendsPanel, renderRows } from './friends.js'
-import { createWorld } from '@sleigh/ui-kit-scene'
+import { createWorld, createFlightMap } from '@sleigh/ui-kit-scene'
 
 export function startGame() {
   const $ = (id) => document.getElementById(id)
@@ -20,11 +21,16 @@ export function startGame() {
   try {
     store = window.localStorage
   } catch {}
-  const sound = createSound(store)
+  const language = createLanguage(store, navigator)
+  const { t, city, country } = language
+  translatePage(language)
+  const sound = createSound(store, syncSound)
   let now = calendar(new Date())
   let season = createSeason(store, now)
   let preview = false,
     world,
+    navigation,
+    locality,
     paused = false,
     dragPoint = null,
     inertia = 0,
@@ -35,6 +41,7 @@ export function startGame() {
   let noticeTimer, feedbackTimer, friends
   const state = { mode: 'title', stage: 'winners', age: 0, giftAge: -1, yaw: 0, rows: [], result: null }
   const flight = new Flight(event)
+  const effect = $('visitorEffect')
   state.flight = flight
   function on(id, callback) {
     $(id).addEventListener('click', (e) => {
@@ -44,6 +51,7 @@ export function startGame() {
     })
   }
   function mode(name) {
+    game.toggleAttribute('data-landing', name === 'crash' && !!flight.impact)
     state.mode = name
     game.dataset.mode = name
     state.age = 0
@@ -63,8 +71,7 @@ export function startGame() {
     $('hand').style.transform = 'rotate(' + -now.seconds * 6 + 'deg)'
     $('clock').setAttribute(
       'aria-label',
-      values.map((v, i) => v + [' days', ' hours', ' minutes', ' seconds'][i]).join(' ') +
-        ' until Christmas',
+      t('countdown', { d: now.days, h: now.hours, m: now.minutes, s: now.seconds }),
     )
   }
   function reset() {
@@ -88,6 +95,7 @@ export function startGame() {
     flight.reset()
     world.event('reset', flight)
     acc = 0
+    effect.hidden = true
     mode('run')
     $('message').style.opacity = 0
     updateScore()
@@ -109,27 +117,41 @@ export function startGame() {
     feedbackTimer = setTimeout(() => ($('message').style.opacity = 0), 740)
   }
   function event(action, g, points) {
-    sound.play(action)
+    if (action !== 'crash' || flight.impact)
+      sound.play(action, action === 'collect' ? g.pickup : flight.impact?.kind)
     world.event(action, flight, g, points)
     if (action === 'crash') {
       mode('crash')
       const record = submitFlight()
-      label('resultTag', record ? 'New personal best!' : 'Flight complete')
+      label('resultTag', record ? t('record') : t('complete'))
       label('runScore', flight.score)
       label('bestScore', season.best)
-      $('rank').querySelector('span').textContent =
-        'North Pole rank  #' + season.result().rank + ' of 10'
+      $('rank').querySelector('span').textContent = t('rank', { n: season.result().rank })
     }
-    if (action === 'near') feedback('Near miss!')
+    if (action === 'near') feedback(t('near'))
+    if (action === 'candy' || action === 'coal') {
+      effect.dataset.kind = action
+      effect.querySelector('span').textContent = t(action)
+      effect.hidden = false
+    }
     if (action === 'collect') {
-      const item = g.ornament ? 'Red ornament' : 'Jingle bell'
-      feedback(flight.streak > 1 ? flight.streak + ' in a row!' : item)
+      const item = t(g.pickup === 'star' ? 'christmasStar' : g.pickup)
+      feedback(flight.streak > 1 ? t('streak', { n: flight.streak }) : item)
     }
-    if (action === 'pass' && g.near) feedback('Close call  +' + points)
+    if (action === 'pass' && g.near) feedback(t('closeCall', { n: points }))
     if (action === 'pass' || action === 'collect' || action === 'surge') updateScore()
   }
   function pause() {
-    if (state.mode === 'run') mode('paused')
+    if (state.mode !== 'run') return
+    mode('paused')
+    const { progress, from, to } = world.journey
+    navigation.overview(progress)
+    label('departure', city(from))
+    label('destination', city(to))
+    $('atlas').setAttribute(
+      'aria-label',
+      t('route', { from: city(from) + ', ' + country(from), to: city(to) + ', ' + country(to) }),
+    )
   }
   function submitFlight() {
     friends?.submit(flight.score)
@@ -142,32 +164,62 @@ export function startGame() {
   }
   function populate() {
     if (state.mode === 'finale') {
-      state.rows = season.board(true)
-      state.result = season.result(true)
+      state.rows = season
+        .board(true)
+        .map((row) => (row.me && row.name === 'You' ? { ...row, name: t('you') } : row))
+      const result = season.result(true)
+      const award = {
+        'North Star': 'star',
+        'Sleigh Ace': 'ace',
+        'Sky Captain': 'captain',
+        'Star Chaser': 'chaser',
+        'Snow Voyager': 'voyager',
+      }
+      state.result = {
+        ...result,
+        name: result.name === 'You' ? t('you') : result.name,
+        title: t(award[result.title]),
+        champions: t('champions'),
+        subtitle: t('subtitle'),
+        pole: t('pole'),
+        holiday: t('holiday'),
+        pts: t('pts'),
+      }
       label(
         'personal',
-        state.result.name + '  ·  #' + state.result.rank + '  ·  ' + state.result.score + ' pts',
+        state.result.name + '  ·  #' + state.result.rank + '  ·  ' + state.result.score + ' ' + t('pts'),
       )
     }
-    const rows = state.mode === 'finale' ? state.rows : season.board()
-    renderRows($('rows'), rows)
-    $('name').value = season.name
-    label(
-      'privacy',
-      season.saved
-        ? 'Saved on this browser. Your rivals are simulated.'
-        : 'Storage unavailable. Scores only last this session.',
-    )
+    renderRows($('rows'), season.board(state.mode === 'finale'), t, true)
+    $('name').value = season.name === 'You' ? '' : season.name
+    $('name').placeholder = t('you')
+    label('privacy', season.saved ? t('privacy') : t('storage'))
   }
-  function dialog(board, local = false) {
-    show('board', board)
-    show('helpPage', !board)
-    if (board) {
+  function dialog(page, local = false) {
+    for (const id of ['board', 'languagePage', 'helpPage']) show(id, id === page)
+    modal.setAttribute(
+      'aria-label',
+      t(page === 'board' ? 'leaders' : page === 'helpPage' ? 'help' : 'language'),
+    )
+    if (page === 'board') {
       populate()
       friends?.open(local)
     }
     modal.showModal()
+    modal.scrollTop = 0
     $('close').focus({ preventScroll: true })
+  }
+  function greeting() {
+    $('greeting').querySelector('.eyebrow').textContent =
+      t(preview ? 'finale' : 'christmas') + '  ·  ' + now.year
+    $('greeting').querySelector('h2').textContent =
+      state.stage === 'winners'
+        ? t('merry')
+        : state.giftAge < 0
+          ? t('unwrap')
+          : state.giftAge < 3.5
+            ? t('magic')
+            : state.result.title
   }
   function stage(name) {
     state.stage = name
@@ -178,10 +230,7 @@ export function startGame() {
     inertia = state.yaw = 0
     show('celebrate', name === 'winners')
     show('giftAction', false)
-    $('greeting').querySelector('.eyebrow').textContent =
-      (preview ? 'Finale preview' : 'Christmas Day') + '  ·  ' + now.year
-    $('greeting').querySelector('h2').textContent =
-      name === 'winners' ? 'Merry Christmas!' : 'Tap your gift'
+    greeting()
     if (name === 'winners') {
       sound.play('finale')
       world.event('finale', flight)
@@ -199,7 +248,7 @@ export function startGame() {
     if (state.stage !== 'gift' || state.giftAge >= 0) return
     state.giftAge = 0
     sound.play('gift')
-    $('greeting').querySelector('h2').textContent = 'A little magic…'
+    greeting()
   }
   function tickClock() {
     const current = calendar(new Date())
@@ -217,22 +266,33 @@ export function startGame() {
     if (state.mode === 'finale' && !preview && !now.finale) reset()
   }
   function advance(dt) {
+    const previousAge = state.age
     state.age += dt
     if (state.mode === 'run') {
       acc += dt
       const surge = flight.surge > 0
+      const modifier = flight.modifier
+      const slowed = modifier?.kind === 'coal' && !modifier.recovery
       while (acc >= 1 / 120 && !flight.crashed) {
         flight.step(1 / 120, world.scale)
         acc -= 1 / 120
       }
       if (surge && !flight.surge) updateScore()
-      if (flight.surge) $('surge').firstElementChild.style.transform = 'scaleX(' + flight.surge / 5 + ')'
-    } else if (state.mode === 'crash' && state.age >= 0.32) {
-      game.dataset.mode = state.mode = 'over'
+      if (slowed && modifier === flight.modifier && modifier.recovery) sound.play('coalRecovery')
+      if (flight.modifier) {
+        effect.lastElementChild.style.transform = 'scaleX(' + flight.modifier.fraction + ')'
+      } else if (!effect.hidden) effect.hidden = true
+      if (flight.surge) $('surge').lastElementChild.style.transform = 'scaleX(' + flight.surge / 5 + ')'
+    } else if (state.mode === 'crash' || state.mode === 'over') {
+      const landAt = flight.impact?.landAt ?? 0
+      if (landAt && state.age >= landAt && previousAge < landAt) sound.play('snow')
+      if (state.mode === 'crash' && state.age >= 0.32) game.dataset.mode = state.mode = 'over'
+      if (state.age >= landAt + 0.38 && game.hasAttribute('data-landing'))
+        game.removeAttribute('data-landing')
     } else if (state.mode === 'finale' && state.giftAge >= 0) {
       state.giftAge += dt
       if (state.giftAge >= 3.5 && $('giftAction').hidden) {
-        $('greeting').querySelector('h2').textContent = state.result.title
+        greeting()
         show('giftAction', true)
         world.event('reward', flight)
       }
@@ -241,6 +301,22 @@ export function startGame() {
         inertia *= Math.exp(-5.4 * dt)
       }
     }
+  }
+  function soundtrack() {
+    const pace = (flight.speed - CONFIG.initialSpeed) / (CONFIG.maxSpeed - CONFIG.initialSpeed || 1)
+    const mode = game.hasAttribute('data-landing') ? 'crash' : state.mode
+    const turbo = flight.modifier?.kind === 'candy' ? flight.modifier.level : 0
+    sound.update(mode, pace, flight.surge > 0, document.hidden, turbo)
+  }
+  function navigate({ progress, from, to, blend }) {
+    const place = blend < 0.5 ? from : to
+    if (locality !== place) {
+      locality = place
+      label('city', city(place))
+      label('country', country(place))
+    }
+    navigation.update(progress)
+    $('passage').style.setProperty('--along', (progress % 1) * 100 + '%')
   }
   function frame(ms) {
     const elapsed = Math.max(0, (ms - previous) / 1000)
@@ -252,16 +328,17 @@ export function startGame() {
     }
     if (!paused) {
       advance(dt)
-      if (state.mode !== 'crash' || state.age > 0.09) {
-        time += dt
-        world.render(time, dt, state)
-        world.fit(elapsed)
-      }
+      time += dt
+      world.fit(elapsed)
+      world.render(time, dt, state)
+      if (state.mode === 'run') navigate(world.journey)
     }
+    soundtrack()
     requestAnimationFrame(frame)
   }
   function tap(key = false) {
-    if (state.mode === 'title' || (key && state.mode === 'over')) fly()
+    if (state.mode === 'title' || ((key || game.hasAttribute('data-landing')) && state.mode === 'over'))
+      fly()
     else if (state.mode === 'run') flight.flap()
     else if (key && state.mode === 'paused') resume()
     else if (state.mode === 'finale') {
@@ -277,7 +354,7 @@ export function startGame() {
     $(id).title = title
   }
   function syncSound() {
-    icon('sound', sound.enabled ? 'speaker' : 'silent', sound.enabled ? 'Mute sound' : 'Enable sound')
+    icon('sound', sound.enabled ? 'speaker' : 'silent', sound.enabled ? t('mute') : t('unmute'))
   }
   async function exportCard(share) {
     try {
@@ -292,7 +369,7 @@ export function startGame() {
       if (share && navigator.clipboard?.write && window.ClipboardItem) {
         try {
           await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-          notify('Card copied. Paste it into a message to share.')
+          notify(t('copied'))
           return
         } catch {}
       }
@@ -301,12 +378,38 @@ export function startGame() {
       a.download = file.name
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 30000)
-      if (share) notify('Sharing is unavailable here. Attach the downloaded card instead.')
+      if (share) notify(t('downloaded'))
     } catch (e) {
-      if (e.name !== 'AbortError') notify('Could not export the card. Try again.')
+      if (e.name !== 'AbortError') notify(t('exportError'))
     }
   }
+  function syncFullscreen() {
+    const active = !!document.fullscreenElement
+    icon('fullscreen', active ? 'shrink' : 'expand', t(active ? 'exitFull' : 'fullscreen'))
+  }
   function bind() {
+    const refreshLanguages = languagePicker(language, $, (value) => {
+      const saved = language.select(value)
+      modal.close()
+      translatePage(language)
+      label('notice', '')
+      syncSound()
+      syncFullscreen()
+      updateDigits()
+      locality = null
+      world.setCityNames(city)
+      if (state.mode === 'finale') {
+        populate()
+        greeting()
+      }
+      if (!saved) notify(t('languageSession'))
+    })
+    on('language', () => {
+      refreshLanguages()
+      dialog('languagePage')
+    })
+    syncFullscreen()
+    sound.unlock()
     syncSound()
     on('sound', () => {
       sound.toggle()
@@ -318,9 +421,9 @@ export function startGame() {
     on('pauseGame', pause)
     on('resume', resume)
     on('quit', () => flight.crash())
-    on('instructions', () => dialog(false))
-    on('leaders', () => dialog(true))
-    for (const id of ['rank', 'finalBoard']) on(id, () => dialog(true, true))
+    on('instructions', () => dialog('helpPage'))
+    on('leaders', () => dialog('board'))
+    for (const id of ['rank', 'finalBoard']) on(id, () => dialog('board', true))
     for (const id of ['close', 'gotIt']) on(id, () => modal.close())
     on('preview', () => finale(true))
     on('exitPreview', reset)
@@ -332,12 +435,7 @@ export function startGame() {
       e.preventDefault()
       season.rename($('name').value)
       populate()
-      label(
-        'privacy',
-        season.saved
-          ? 'Name saved on this browser.'
-          : 'Storage unavailable. Name updated for this session.',
-      )
+      label('privacy', season.saved ? t('nameSaved') : t('nameSession'))
     })
     modal.addEventListener('click', (e) => {
       if (e.target !== modal) return
@@ -351,17 +449,15 @@ export function startGame() {
         if (document.fullscreenElement) await document.exitFullscreen()
         else await game.requestFullscreen()
       } catch {
-        notify('Fullscreen is unavailable in this browser.')
+        notify(t('noFull'))
       }
     })
-    document.addEventListener('fullscreenchange', () =>
-      icon(
-        'fullscreen',
-        document.fullscreenElement ? 'shrink' : 'expand',
-        document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen',
-      ),
-    )
+    document.addEventListener('fullscreenchange', syncFullscreen)
+    function unlock(e) {
+      if (!e.target.closest?.('#sound')) sound.unlock()
+    }
     window.addEventListener('keydown', (e) => {
+      unlock(e)
       if (modal.open || e.altKey || e.ctrlKey || e.metaKey) return
       if (e.code === 'Escape' || e.code === 'KeyP') {
         if (state.mode === 'paused') resume()
@@ -371,7 +467,6 @@ export function startGame() {
       }
       if (e.code === 'Space' && !e.target.closest?.('button,input')) {
         e.preventDefault()
-        sound.unlock()
         if (!e.repeat) tap(true)
       }
       if (
@@ -381,7 +476,8 @@ export function startGame() {
       )
         state.yaw += e.code === 'ArrowRight' ? 0.2 : -0.2
     })
-    document.addEventListener('pointerdown', () => sound.unlock(), { capture: true })
+    document.addEventListener('pointerdown', unlock, { capture: true })
+    document.addEventListener('touchend', unlock, { capture: true, passive: true })
     const canvas = $('world')
     canvas.addEventListener('pointerdown', (e) => {
       if (!e.isPrimary || e.button !== 0 || modal.open) return
@@ -409,12 +505,14 @@ export function startGame() {
         tickClock()
         previous = performance.now()
       }
+      soundtrack()
     })
     window.addEventListener('storage', (e) => {
       if (e.key === 'sleigh.season.' + now.year) {
         season = createSeason(store, now)
         label('record', season.best)
         if (modal.open || state.mode === 'finale') populate()
+        if (state.mode === 'finale') greeting()
       }
     })
   }
@@ -426,7 +524,9 @@ export function startGame() {
     )
     drawLogo($('logo'))
     world = createWorld($('world'), $('effects'))
-    friends = friendsPanel({ $, show, label, on, store, notify })
+    world.setCityNames(city)
+    navigation = createFlightMap($('globe'), $('atlas'))
+    friends = friendsPanel({ $, show, label, on, store, notify, language })
     bind()
     reset()
     if (now.finale || CONFIG.previewFinale) finale(!now.finale)
@@ -435,18 +535,15 @@ export function startGame() {
     show('loading', false)
     if (friends) {
       const readInvite = () => {
-        if (friends.acceptLink() && ['title', 'over', 'finale'].includes(state.mode)) dialog(true)
+        if (friends.acceptLink() && ['title', 'over', 'finale'].includes(state.mode)) dialog('board')
       }
       window.addEventListener('hashchange', readInvite)
       readInvite()
     }
-    if (!season.saved) notify('Storage unavailable. Scores only last this session.')
+    if (!season.saved) notify(t('storage'))
   }
   return boot().catch((error) => {
     console.error(error)
-    label(
-      'loading',
-      'The sleigh needs WebGL 2. Open the game in a browser with hardware acceleration enabled.',
-    )
+    label('loading', t('webgl'))
   })
 }

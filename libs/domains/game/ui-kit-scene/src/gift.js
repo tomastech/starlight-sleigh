@@ -188,7 +188,7 @@ function face(ctx, result) {
   label(ctx, result.name, 283, 110, 622, '#fff6db', 'Cinzel')
   label(ctx, '#' + result.rank, 478, 234, 472, vertical(ctx, 375, 586, goldStops))
   label(ctx, result.title, 638, 74, 746, '#ffdd91', 'Cinzel')
-  label(ctx, result.score + ' PTS', 748, 90, 592, '#fff9e9')
+  label(ctx, result.score + ' ' + result.pts.toUpperCase(), 748, 90, 592, '#fff9e9')
   label(ctx, String(result.year), 838, 57, 245, '#98f5ec')
   star(ctx, 512, 901, 22, '#ffcd70')
 }
@@ -209,7 +209,10 @@ function card(result) {
     for (const y of [250, 680, 1250]) star(ctx, x, y, 22, '#ffeca9')
   }
   label(ctx, 'Starlight Sleigh', 161, 130, 900, gold, 'Berkshire Swash')
-  label(ctx, 'R A C E   T O   C H R I S T M A S', 282, 38, 800, '#ffefc6', 'Cinzel')
+  ctx.save()
+  if (/^[\p{Script=Latin}\p{Script=Cyrillic}]/u.test(result.subtitle)) ctx.letterSpacing = '8px'
+  label(ctx, result.subtitle.toUpperCase(), 282, 38, 800, '#ffefc6', 'Cinzel')
+  ctx.restore()
   ctx.fillStyle = gold
   ctx.fillRect(596, 322, 8, 77)
   disc(ctx, 600, 419, 31, gold, 12)
@@ -239,7 +242,15 @@ function card(result) {
     halo(ctx, x, y, 114, '#fffde3', '#ffb44455', '#ffbd3400')
     star(ctx, x, y, 54, '#ffffed')
   }
-  label(ctx, 'North Pole  •  Christmas ' + result.year, 1376, 48, 854, '#fff5ce', 'Cinzel')
+  label(
+    ctx,
+    result.pole + '  •  ' + result.holiday + ' ' + result.year,
+    1376,
+    48,
+    854,
+    '#fff5ce',
+    'Cinzel',
+  )
   return ctx.canvas
 }
 
@@ -540,12 +551,20 @@ function medallion(parent, gold) {
     const rise = phase(age, 1.61, 3.24)
     token.visible = rise > 0
     if (!token.visible) return
-    const key = JSON.stringify([result.name, result.title, result.year, result.score, result.rank])
+    const key = JSON.stringify([
+      result.name,
+      result.title,
+      result.year,
+      result.score,
+      result.rank,
+      result.holiday,
+      result.pts,
+    ])
     if (key !== previous) {
       face(front, result)
       winter(back, 675, 345, 696)
       label(back, 'Starlight Sleigh', 486, 104, 815, '#fff3b7', 'Berkshire Swash')
-      label(back, 'CHRISTMAS  ' + result.year, 585, 47, 650, '#ffefc6', 'Cinzel')
+      label(back, result.holiday.toUpperCase() + '  ' + result.year, 585, 47, 650, '#ffefc6', 'Cinzel')
       flake(back, 512, 211, 96, '#fff3cf')
       disc(back, 512, 512, 486, '#fff0b0', 5)
       for (const map of faces) map.needsUpdate = true

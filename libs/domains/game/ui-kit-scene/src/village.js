@@ -701,11 +701,11 @@ export function createVillage(scene) {
     if (place.landmark) {
       const b = batch(scene, mats, 115 + i, -15.6)
       skyline[place.landmark](b)
-      tiles.push({ group: b.finish(), x: i * 18 + 3.9, span: 18 })
+      tiles.push({ group: b.finish(), x: i * 18 + 3.9, span: 18, coast: place.landmark === 'cagnes' })
     }
-    const group = stationSign(batch(scene, mats, i, -1.95), place)
-    signs.push(group)
-    tiles.push({ group, x: i * 30 + 5.6, span: 30 })
+    const sign = stationSign(batch(scene, mats, i, -1.95), place)
+    signs.push(sign)
+    tiles.push({ group: sign.group, x: i * 30 + 5.6, span: 30 })
   }
   const locomotive = batch(scene, mats, 439, -19)
   express(locomotive)
@@ -713,15 +713,20 @@ export function createVillage(scene) {
   const trains = [train, train.clone(), train.clone()]
   scene.add(trains[1], trains[2])
   return {
+    setCityNames(city) {
+      signs.forEach((sign, i) => sign.paint(city(route[i])))
+    },
     update(t, { journey, dawn, heroX, heroY, scale, aspect }) {
       const { progress } = journey
       uniforms.time.value = t
       uniforms.dawn.value = dawn
       uniforms.lightX.value = (2.726 - progress * 48) * 1.064
       uniforms.sleigh.value.set(heroX, heroY)
-      for (const sign of signs) sign.scale.x = sign.scale.y = sign.scale.z * (0.45 + 0.55 * scale)
-      for (const { group, x, span } of tiles) {
-        const local = wrappedX(x - progress * span, route.length * span)
+      for (const { group } of signs)
+        group.scale.x = group.scale.y = group.scale.z * (0.45 + 0.55 * scale)
+      for (const { group, x, span, coast } of tiles) {
+        const offset = coast ? Math.min(7.5, aspect * 5.2) - 3.9 : 0
+        const local = wrappedX(x + offset - progress * span, route.length * span)
         group.visible = Math.abs(local) < 11 + 10 * aspect
         group.position.x = local * group.scale.z
       }

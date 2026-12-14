@@ -6,7 +6,19 @@
 
 How many chimneys can you clear before Christmas? Guide Santa through candy arches, collect bells and race nine North Pole rivals. Come back on Christmas Day to unwrap your keepsake.
 
-Play in a browser with WebGL 2. For offline play, download the standalone HTML and open it directly. The file includes the game, fonts and licenses.
+Open the game in a browser with WebGL 2. You can also download the standalone HTML and open it directly. The file includes the game, fonts and licenses.
+
+## Install the game
+
+Open [Starlight Sleigh](https://tomastech.github.io/starlight-sleigh/) online, then use the browser's install command.
+
+| Device         | Browser          | Where to find it                                                                                      |
+| -------------- | ---------------- | ----------------------------------------------------------------------------------------------------- |
+| Mac            | Safari           | Choose **File → Add to Dock**.                                                                        |
+| Mac            | Chrome           | Select the install icon in the address bar or **More → Cast, save, and share → Install page as app**. |
+| iPhone or iPad | Safari or Chrome | Tap **Share → Add to Home Screen**. Leave **Open as Web App** on if shown, then tap **Add**.          |
+
+Launch the installed app once while online and let the title screen load. Solo flight, the route and music then work offline while your device retains the game files. Friends boards and the teaser need a connection. The app can have its own saved scores and settings. Close all game windows and reopen online to pick up an update.
 
 Share the game link to send friends straight to the starting line. Share the [teaser page](https://tomastech.github.io/starlight-sleigh/teaser.html) to challenge them to beat 159 points. Both links include a preview image. The [MP4](https://tomastech.github.io/starlight-sleigh/Starlight-Sleigh.mp4) also includes cover art and the play link.
 
@@ -14,7 +26,26 @@ Share the game link to send friends straight to the starting line. Share the [te
 
 Tap the sky, click or press Space to climb. Let the sleigh fall between boosts. Press P or Escape to pause or resume. The game also pauses when the window loses focus. After landing, press Space or select **Fly Again**.
 
-Look for station signs along the railway. The route takes you from Zermatt through 12 places on all seven continents and back to the Alps. It continues across retries until you reload the game.
+Select **Language** beside **How to play** on the title screen. The game starts in the first supported language in your browser’s preference list, with English as the fallback. Your location plays no part. The browser saves a manual choice when storage is available. Select **Use browser language** to follow your preferences again. All 15 options work offline.
+
+Watch the kittens on a long descent. They float above the presents and the front rail, then bounce back into place when you climb. Their movement does not change gate clearance. Turn on reduced motion in your device settings to keep them seated.
+
+The teaser theme plays softly on the title screen, picks up speed as you fly and adds a bell part during Starlight Surge. If your browser needs a gesture to start audio, tap the speaker on the title screen or start flying. The speaker controls both music and effects. Both work offline.
+
+Watch the air curl under the hooves and along the sleigh runners. If you clip a gate, the struck part recoils and the team tumbles into snow. Press Space or tap the sky during the fall to retry as soon as the initial hit passes.
+
+Set out from Cagnes-sur-Mer on the French Riviera. Follow the red star on the globe as you fly through 20 stops across all seven continents. Pause to see the whole flight path, with the places you’ve passed connected in gold and the route ahead dotted. The journey continues across retries until you reload the game.
+
+The kittens take turns tossing a wrapped present into each chimney you clear. Look for a puff of gold as it disappears. Gifts leave your score unchanged. Reduced motion keeps the delivery at the chimney rim.
+
+Watch the rooftops for three little Christmas robots. One hands a present to a penguin, one tightens a loose chimney fitting and one chips ice off a candy arch. They wave as you pass and stay clear of the flight path. Reduced motion hides the crew.
+
+Each stop has a Christmas visitor. Snowballs, ribbons and confetti stay in the background. Catch or dodge the two objects thrown into your path. The first is always a candy cane after gate three, four or five. After that, throws come six to eight gates apart. Even if you dodge the coal, the next throw is always candy.
+
+- A candy cane sends you through a tunnel of swirling snow for four gates. Chimneys and icicles draw back, and the pickups line up along a gentle curve. Keep tapping to follow it.
+- Coal bursts into dark smoke and leaves soot on Santa. The reindeer works harder for two gates as you slow down and the gaps narrow slightly. Watch the team shake off the soot as you regain speed. Your taps have the same lift.
+
+The meter at the bottom shows how long each effect lasts. Starlight Surge can run alongside either effect and never attracts a thrown object. Reduced motion keeps the objects on the path and skips the visitors, spinning throws, snow tunnel, smoke and shake.
 
 | Action                          |  Points |
 | ------------------------------- | ------: |
@@ -22,10 +53,15 @@ Look for station signs along the railway. The route takes you from Zermatt throu
 | Skim an edge and clear the gate | 2 extra |
 | Collect a golden bell           |       3 |
 | Collect a red ornament          |       5 |
+| Collect a snowflake             |       7 |
+| Collect a gingerbread cookie    |      10 |
+| Collect a Christmas star        |      15 |
 
-Each pickup bursts into stars and shows the points you earned. Collect a pickup at three consecutive gates to trigger a five-second Starlight Surge. A trail of pink, gold and blue light follows your flight. Surge attracts pickups and doubles the gate point. The near-miss bonus stays at two.
+After the first three gates, pickups come in shuffled groups of ten. A snowflake replaces a bell from gate 24, a cookie replaces another from gate 44 and a second star joins each group from gate 74. Gate openings gradually tighten over the first 90 gates and cruising speed builds for just over two minutes.
 
-Use **Leaderboard** to choose a display name for your keepsake. The North Pole board includes one local player and nine simulated rivals. The browser stores your name, best score and rival progress for each season. The sound setting persists across seasons. Private windows, blocking storage, clearing browser data or moving the offline file can affect saved progress. The offline file and a hosted copy use separate storage.
+Each pickup bursts into stars and shows the points you earned. Collect a pickup at three consecutive gates to trigger a five-second Starlight Surge. A trail of rose, gold and mint light follows your flight. Surge attracts pickups and doubles the gate point. The near-miss bonus stays at two.
+
+Use **Leaderboard** to choose a display name for your keepsake. The North Pole board includes one local player and nine simulated rivals. The leading rivals have higher targets to account for the new items. Returning players keep their best score, though their rank may change. The browser stores your name, best score and rival progress for each season. The sound setting persists across seasons. Private windows, blocking storage, clearing browser data or moving the offline file can affect saved progress. The offline file and a hosted copy use separate storage.
 
 ## Race friends
 
@@ -86,9 +122,13 @@ The npm workspace uses Nx to order tasks and check dependencies. Run `npx --no-i
 | `@sleigh/ui-kit-scene`   | `libs/domains/game/ui-kit-scene`   | Three.js world, characters, weather, obstacles, podium and gift |
 | `@sleigh/util-math`      | `libs/shared/util-math`            | Numeric helpers for flight and rendering                        |
 
-Build and preview tools live in `scripts/`. The scene starts in `world.js`. Change character assembly in `hero.js`, lighting in `finish.js` and grading in `cinema.js`. Keep unit tests beside their implementation.
+Build and preview tools live in `scripts/`. The scene starts in `world.js`. Change character assembly in `hero.js`, flight reactions and title timing in `flight-pose.js`, lighting in `finish.js` and grading in `cinema.js`. The collision path lives in `fall.js`, with snow effects in `landing.js` and wind in `airflow.js`. The flight feature mixes `score.js` with the cues in `sound.js`. Keep unit tests beside their implementation.
+
+`route.js` supplies the stops and coordinates to the scenery, visitors and globe. `globe.js` draws the flight path along great circles. Its offline coastline in `land.js` is a simplified version of the [Natural Earth 1:110m land polygons](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson), projected at four units per degree. `delivery.js` animates gifts from the kittens to the moving chimneys.
 
 ## Verify
+
+The language options and preference matching live in `feature-flight/src/language.js`. Each file in `feature-flight/src/locales` follows the keys in `en.js`. Keep the named placeholders and paired asterisks around highlighted instructions. City names without a local translation use the route spelling.
 
 ```sh
 npx --no-install playwright install chromium webkit firefox
@@ -114,7 +154,9 @@ The browser suite uses temporary profiles and simulated dates. It saves a real P
 
 The web build generates canonical links, Open Graph and X cards, structured data for the game and video, and [a sitemap](https://tomastech.github.io/starlight-sleigh/sitemap.xml). The game page links to the teaser from **How to play**. Playing the game requires no video download.
 
-Edit [metadata.mjs](scripts/metadata.mjs) when changing the public address or teaser details. Keep the trailing slash on the site URL. The 1200 × 630 card and 192 × 192 touch icon live in [media](media/). The browser tests check both pages with JavaScript disabled. The offline game has no links to the hosted teaser.
+Edit [metadata.mjs](scripts/metadata.mjs) when changing the public address, install manifest or teaser details. Keep the trailing slash on the site URL. [Media](media/) contains the social card, app icons and portrait and landscape install previews. The browser tests check both share pages with JavaScript disabled and verify Chromium installation requirements and offline play.
+
+The hosted game registers a service worker on HTTPS or localhost. Each build hashes the worker and the public game files listed in [outputs.mjs](scripts/outputs.mjs). Only that set is cached for offline use. The worker leaves Friends requests, query strings, screenshots, the teaser and other sites alone. Serve the manifest as `application/manifest+json` and both scripts as JavaScript. The standalone HTML needs no installation or service worker.
 
 ## Release checklist
 

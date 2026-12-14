@@ -1,17 +1,23 @@
 import * as T from 'three'
 import { createSky } from './sky.js'
 import { createVillage } from './village.js'
+import { createVisitors } from './visitors.js'
+import { createHelpers } from './helpers.js'
 import { crossing } from './route.js'
 import { createEffects } from './effects.js'
+import { createAirflow } from './airflow.js'
+import { createCoalSmoke } from './coal-smoke.js'
+import { landing } from './fall.js'
 import { createHero } from './hero.js'
 import { lightRig } from './finish.js'
 import { createCinema } from './cinema.js'
-import { createClouds } from './clouds.js'
+import { createClouds, noiseField } from './clouds.js'
 import { createGift } from './gift.js'
 import { createPodium } from './podium.js'
 import { createGates, pickupHeight } from './gates.js'
+import { createDelivery } from './delivery.js'
 import { smooth, mix, approach } from '@sleigh/util-math'
-import { flightScale } from '@sleigh/util'
+import { flightScale, snowLine } from '@sleigh/util'
 
 export function projectRunner(runners, camera, w, h) {
   const [a, b] = runners
@@ -36,7 +42,8 @@ export function createWorld(world, overlay) {
   })
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(40, 1, 0.1, 135)
-  const cinema = createCinema(renderer, camera)
+  const field = noiseField()
+  const cinema = createCinema(renderer, camera, field)
   camera.position.z = 20
   scene.fog = new T.FogExp2(0x476a74, 0.0124)
   const hemi = new T.HemisphereLight(0xfff3ff, 0xb596c1, 1.65)
@@ -50,10 +57,15 @@ export function createWorld(world, overlay) {
     hero = createHero()
   scene.add(hero.group)
   const lights = lightRig(renderer, scene, key, hero)
-  const clouds = createClouds(renderer, scene, camera)
+  const clouds = createClouds(renderer, scene, camera, field)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const effects = createEffects(overlay)
+  const air = createAirflow(overlay.getContext('2d'))
+  const soot = createCoalSmoke(scene, field, hero)
   const gates = createGates(scene)
+  const deliveries = createDelivery(scene)
+  const visitors = createVisitors(scene)
+  const helpers = createHelpers(scene)
   let podium, gift
   const screen = new T.Vector3()
   let w,
@@ -71,9 +83,11 @@ export function createWorld(world, overlay) {
     shake = 0,
     kick = 0,
     near = 0,
-    boost = false,
-    splash = false
+    collect = 0,
+    reset = false,
+    boost = false
   const viewHeight = 40 * Math.tan((20 * Math.PI) / 180)
+  let journey = crossing(0)
   function resolution(f) {
     dpr = f
     renderer.setPixelRatio(dpr)
@@ -121,17 +135,31 @@ export function createWorld(world, overlay) {
       effects.burst(...project(hero.hooves[0].getWorldPosition(screen)), 36, 'spark')
     }
     if (action === 'collect') {
+      collect = 1
       screen.set(center + gate.x * flightScale(aspect), pickupHeight(gate, flight.time), 0)
-      effects.collect(...project(screen), gate.ornament, points)
+      const drift = flight.modifier?.kind === 'coal' ? (screen.y >= flight.altitude ? -1 : 1) : 0
+      effects.collect(...project(screen), gate.pickup, points, drift)
     }
-    if (action === 'crash') {
-      shake = 0.18
-      splash = false
+    if (action === 'crash' && flight.impact) shake = 0.14
+    if ((action === 'candy' || action === 'coal') && !motion.matches) {
+      screen.set(center + gate.x * flightScale(aspect), gate.y, 0)
+      if (action === 'coal') soot.impact(gate)
+      effects.burst(...project(screen), action === 'coal' ? 22 : 38, action)
+      kick = action === 'candy' ? 1.4 : -0.75
+    }
+    if (action === 'pass') deliveries.pass(flight, gate, aspect)
+    if (action === 'crash' || action === 'reset' || action === 'finale') {
+      air.reset()
+      deliveries.reset()
     }
     if (action === 'finale' || action === 'reward') effects.burst(0, 0, 145, 'paper')
     if (action === 'reset') {
-      near = kick = shake = y = vy = 0
-      splash = boost = false
+      visitors.reset()
+      helpers.reset()
+      camera.fov = 40
+      near = collect = kick = shake = y = vy = 0
+      reset = true
+      boost = false
       effects.clear()
     }
   }
@@ -142,29 +170,40 @@ export function createWorld(world, overlay) {
       finale = mode === 'finale',
       playing = mode === 'run'
     const crash = mode === 'crash' || mode === 'over'
+    const turbo = playing && !reduce && f.modifier?.kind === 'candy' ? f.modifier.level : 0
     const scale = flightScale(aspect)
     const showPodium = finale && stage === 'winners'
     const showGift = finale && !showPodium
-    const death = crash ? smooth((age - 0.09) / 0.51) : 0
+    const impact = crash ? f.impact : null
+    const fall = impact && landing(f, age, scale, reduce)
     const size = Math.min(aspect < 1.12 || h < 450 ? 1.06 : 1.196, aspect * 1.245)
     const fly = idle ? 0 : finale ? 1 : smooth(f.time / 0.48)
     const titleX = (Math.sin(t * 0.76) * 0.15 - 0.023) * size
     const titleY = (aspect < 0.69 ? -0.02 : -0.44) + Math.sin(t * 1.52) * 0.137
-    const heroX = mix(titleX, center, fly)
-    const heroY = mix(titleY, mix(f.altitude, -5.24, death), fly)
-    if (playing) distance += dt * f.speed * scale
-    const journey = crossing(distance)
+    const heroX = mix(titleX, center, fly) + (fall?.x ?? 0)
+    const heroY = mix(titleY, fall?.y ?? f.altitude, fly)
+    if (playing) {
+      distance += dt * f.speed * scale
+      journey = crossing(distance)
+    }
     dawn = approach(dawn, finale ? 1 : 0, finale ? 2.45 : 5, dt)
     near = Math.max(0, near - 2.85 * dt)
+    collect = Math.max(0, collect - 1.64 * dt)
     shake *= Math.exp(-dt * 9)
     kick *= Math.exp(-dt * 5)
-    vy += ((playing ? f.y * 0.108 : 0) - y) * 36 * dt - vy * 11 * dt
+    const follow = playing ? f.y : fall ? heroY : 0
+    vy += (follow * 0.108 - y) * 36 * dt - vy * 11 * dt
     y += vy * dt
-    const j = reduce ? 0 : shake
-    camera.position.set(j * Math.sin(t * 104), y + j * Math.sin(t * 132), 20)
+    const j = reduce ? 0 : shake + (fall?.shake ?? 0)
+    const push = fall && !reduce ? smooth(age / 0.49) * 0.36 : 0
+    camera.position.set(
+      heroX * push + j * Math.sin(t * 104),
+      y + heroY * push + j * Math.sin(t * 132),
+      20,
+    )
     camera.fov = approach(
       camera.fov,
-      40 + (playing && !reduce ? (f.speed - 4.65) * 1.2 + kick : 0),
+      40 - 32 * push + (playing && !reduce ? (f.speed - 4.65) * 1.2 + kick + turbo * 2.45 : 0),
       8,
       dt,
     )
@@ -173,36 +212,54 @@ export function createWorld(world, overlay) {
     const pix = h / (40 * Math.tan((camera.fov * Math.PI) / 360))
     sky(t, aspect, camera.position.y, journey, dawn)
     village.update(t, { journey, dawn, heroX, heroY, scale, aspect })
+    const inFlight = playing || mode === 'paused'
+    const delivery = inFlight ? deliveries.prepare(f, reduce) : null
     gates.update(t, dt, {
+      delivery,
       visible: !idle && !finale,
       scale,
       heroX: center,
       time: f.time,
       gates: f.gates,
+      impact,
+      age,
+      reduce,
       surge: f.surge > 0,
       heroY,
     })
+    const iceGate = helpers.update(f, { mode, reduce, center, aspect, scale })
+    visitors.update(f, journey, { mode, reduce, center, aspect, scale, heroY, h, iceGate })
     hero.group.visible = !finale
     let trail = null,
       bank = null
+    const modelScale = mix(size, 0.274 * scale, fly)
     if (!finale) {
-      const modelScale = mix(size, 0.274 * scale, fly)
       hero.group.scale.setScalar(modelScale)
       hero.group.position.set(heroX, heroY, 0)
       hero.group.rotation.set(
-        0.065,
-        -0.158 - 0.073 * Math.sin(t * 0.56) * (1 - fly),
-        mix(0.064 + Math.sin(t * 0.85) * 0.023, f.angle, fly) - death * 5.96,
+        0.065 + (fall?.roll ?? 0),
+        -0.158 - 0.073 * Math.sin(t * 0.56) * (1 - fly) + (fall?.yaw ?? 0),
+        mix(0.064 + Math.sin(t * 0.85) * 0.023, fall?.pitch ?? f.angle, fly),
         'ZXY',
       )
       hero.update(t, dt, {
+        modifier: f.modifier,
+        delivery,
         idle,
+        reduce,
+        crash,
+        fall,
+        collect,
+        near,
+        reset,
         vy: idle ? 0 : f.vy,
         danger: idle ? 0 : f.danger,
         boost: idle ? 99 : f.boost,
         surge: !idle && f.surge > 0,
       })
+      reset = false
       hero.group.updateMatrixWorld()
+      if (delivery) deliveries.update(hero.mittens, center, scale)
       if (!crash) {
         trail = {
           ...projectRunner(hero.runners, camera, w, h),
@@ -217,16 +274,29 @@ export function createWorld(world, overlay) {
           effects.burst(...project(hoof.getWorldPosition(screen)), 5, 'boost')
         boost = false
       }
-      if (crash) {
-        const x = w * 0.5 + heroX * pix
-        const base = h * 0.5 + (5.67 + y) * pix
-        bank = { x, y: base, r: pix * 0.89, stars: death > 0.68 }
-        if (death > 0.39 && !splash) {
-          splash = true
-          effects.burst(x, base, 118, 'snow')
+      const clearance = f.y - snowLine
+      if (fall || (playing && clearance < 2.04)) {
+        const roof = fall?.landingX ?? clearance * 0.46 * scale
+        const [x, base] = project(screen.set(center + roof, snowLine, 0))
+        const [contactX, contactY] = impact
+          ? project(screen.set(center + impact.x * scale, impact.y, 0))
+          : [x, base]
+        const [currentX, currentY] = project(screen.set(heroX, heroY, 0))
+        bank = {
+          x,
+          y: base,
+          r: pix * 0.89 * scale,
+          age: impact ? age : 0,
+          landed: fall?.landed ?? -clearance / 10.2,
+          kind: impact?.kind ?? 'ground',
+          contactX,
+          contactY,
+          heroX: currentX,
+          heroY: currentY,
         }
       }
     }
+    soot.update(inFlight && !reduce ? f.modifier : null, center, scale)
     if (showPodium) {
       if (!podium) {
         podium = createPodium()
@@ -236,7 +306,7 @@ export function createWorld(world, overlay) {
         Math.min(h < 540 ? 1 : 1.12, aspect * 1.32) * (0.82 + 0.18 * smooth(age / 0.56)),
       )
       podium.group.position.set(0, -0.08 - (1 - smooth(age / 0.53)) * 2, 0)
-      podium.update(t, dt, { age, rows })
+      podium.update(t, dt, { age, rows, champions: result.champions })
     }
     if (podium) podium.group.visible = showPodium
     if (showGift) {
@@ -251,19 +321,39 @@ export function createWorld(world, overlay) {
     if (gift) gift.group.visible = showGift
     clouds(t, dt, playing ? f.speed : 0, dawn, hero.group.position, 1 - fly, reduce)
     lights(!finale, hero.group.scale.x, fly)
-    cinema(scene, t, 1 - fly, dawn, dpr)
+    const horizon = 0.5 + (f.y - camera.position.y) * 0.036
+    cinema(scene, t, 1 - fly, dawn, dpr, turbo, horizon)
     effects.draw(t, dt, {
+      turbo,
+      horizon,
+      modifier: playing && !reduce ? f.modifier : null,
       trail,
       bank,
-      impact: mode === 'crash' ? Math.max(0, 1 - age / 0.17) : 0,
       mode,
       reduce,
     })
+    if (idle || playing)
+      air.draw(t, dt, {
+        hero,
+        camera,
+        w,
+        h,
+        unit: modelScale * pix,
+        idle,
+        reduce,
+        boost: f.boost,
+        vy: f.vy,
+        surge: f.surge,
+      })
   }
   return {
     render,
     event,
     fit,
+    setCityNames: village.setCityNames,
+    get journey() {
+      return journey
+    },
     get scale() {
       return flightScale(aspect)
     },

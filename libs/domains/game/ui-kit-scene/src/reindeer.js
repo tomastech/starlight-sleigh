@@ -74,11 +74,14 @@ function bodyField(x, y, z) {
 function hide(x, y, z) {
   const t = along(x, y)
   const w = fade(-0.143, 0.133, torso(x, y, z) - limb(x, y, z))
-  const chest = fade(0.78, 1.022, x - 0.54 * y) * fade(-0.52, -0.213, y)
+  const sweep = x - 0.54 * y + 0.019 * sin(38 * z + 6 * y)
+  const chest = fade(0.78, 1.022, sweep) * fade(-0.52, -0.213, y)
   const tummy = fade(0.208, 0.42, -y) * (1 - fade(0.33, 0.87, abs(x)))
   pigment.setHex(0xad4a1f)
   blend(0xcb6c2c, fade(-0.31, 0.452, y))
   blend(0xffa854, fade(0.262, 0.529, y) * 0.53)
+  const bib = fade(0.52, 1.075, x - 0.44 * y) * fade(-0.49, -0.02, y)
+  blend(0xf7b665, (0.32 + 0.17 * sin(36 * x - 11 * y + 6 * z)) * bib * (1 - w))
   blend(0xffdfa1, max(tummy, chest) * (1 - w * 0.91))
   blend(0xfff1cc, chest * fade(1.05, 1.19, x - 0.578 * y) * (1 - w))
   for (const [px, py] of [
@@ -90,11 +93,12 @@ function hide(x, y, z) {
     [-0.305, 0.257],
   ]) {
     const d = (x - px) ** 2 + (y - py) ** 2 * 1.52
-    if (d < 0.006) blend(0xffcebd, fade(0.005, 0.00031, d) * 0.482)
+    if (d < 0.006) blend(0xffcebd, fade(0.005, 0.00031, d) * 0.553)
   }
   blend(0xb75a25, w * fade(0.157, 0.349, t))
   blend(0x692523, w * fade(0.32, 0.969, t))
-  blend(0xffdda2, w * fade(1.027, 1.092, t))
+  const sock = t + 0.02 * sin(43 * z + 4 * sin(x * 13)) * fade(0.934, 1.063, t)
+  blend(0xffdda2, w * fade(1.007, 1.081, sock))
   blend(0x3c1b22, w * fade(1.114, 1.164, t))
   blend(0x180e1c, w * fade(1.242, 1.311, t))
   return pigment.multiplyScalar(0.67 + 0.33 * fade(-0.404, 0.034, z))
@@ -186,7 +190,9 @@ function fur(x, y, z) {
   blend(0xffbb75, 0.49 * fade(0.057, -0.055, orbit))
   blend(0xad5027, 0.48 * fade(-0.023, -0.109, orbit))
   const blush = ellipse(x - 0.102, y + 0.174, abs(z) - 0.494, 0.198, 0.119, 0.107)
-  blend(0xff8261, 0.91 * fade(0.046, -0.071, blush))
+  blend(0xff8064, 0.98 * fade(0.061, -0.055, blush))
+  const blaze = abs(z) + 0.011 * sin(43 * y)
+  blend(0xffae6d, 0.47 * fade(0.182, 0, blaze) * fade(0.31, 0.48, x) * fade(-0.08, 0.21, y))
   const border = -0.365 + 0.237 * fade(0.138, 0.663, x) + 0.013 * sin(x * 11)
   const bib = fade(-0.185, 0.28, x)
   blend(0xffcb82, fade(border + 0.067, border - 0.003, y) * bib)
@@ -220,15 +226,15 @@ function patch(s, parent, n, m, side, sample) {
   s.add(parent, geo, 0xffffff, [0, 0, 0], [1, 1, 1])
 }
 
-function face(s, head, eyes, lids, side) {
+function face(s, head, eyes, lids, brows, side) {
   const globe = (u, v) => {
-    const x = eyeX + 0.149 * u
+    const x = eyeX + 0.161 * u
     const arc = max(0.002, 1 - u * u) ** 0.564
-    const y = -u * 0.008 + arc * v * (v > 0 ? 0.134 : 0.108)
+    const y = -u * 0.008 + arc * v * (v > 0 ? 0.143 : 0.114)
     const z = exterior(faceField, x, y + eyeY) + 0.009 + 0.068 * arc * (1 - v * v)
     return [x, y, z]
   }
-  patch(s, eyes, 36, 22, side, (a, b) => {
+  patch(s, eyes, 44, 32, side, (a, b) => {
     const u = a * 2 - 1,
       v = b * 2 - 1
     const [x, y, z] = globe(u, v)
@@ -237,11 +243,12 @@ function face(s, head, eyes, lids, side) {
     const r = sqrt(dx * dx + dy * dy * 0.83) * 1.056
     pigment.setHex(0xffefcf)
     blend(0x8e6857, 0.79 * fade(0.46, 1, v) + 0.13 * abs(u))
-    blend(0x2a1322, fade(0.129, 0.119, r))
-    blend(0xa34b21, fade(0.114, 0.098, r) * fade(0.083, -0.086, y))
-    blend(0xffbe6a, 0.77 * fade(-0.028, -0.128, y) * fade(0.115, 0.093, r))
-    blend(0x170e1b, fade(0.094, 0.081, r))
-    blend(0x0f1226, 0.51 * fade(0.023, 0.078, y))
+    blend(0x29121a, fade(0.133, 0.121, r))
+    const spokes = 0.86 + 0.14 * sin(31 * Math.atan2(dy, dx) + r * 42)
+    blend(0xc45619, fade(0.12, 0.106, r) * fade(0.071, -0.058, y) * spokes)
+    blend(0xffcc79, 0.9 * fade(-0.019, -0.111, y) * fade(0.118, 0.102, r) * spokes)
+    blend(0x11091d, fade(0.09, 0.08, r))
+    blend(0x545799, 0.58 * fade(0.016, 0.084, y) * fade(0.124, 0.084, r))
     return [x, y, z]
   })
   const line = (group, tint, pts, radius, n = 8) =>
@@ -280,27 +287,27 @@ function face(s, head, eyes, lids, side) {
     )
   }
   for (const [u, v, r, tint] of [
-    [0.013, 0.49, 0.034, 0xfffcf0],
-    [0.489, 0.263, 0.014, 0xfff9f0],
-    [0.036, -0.676, 0.011, 0xffc889],
+    [0.028, 0.45, 0.036, 0xffffff],
+    [0.519, 0.22, 0.016, 0xfff9f0],
+    [0.244, -0.647, 0.011, 0xffdf96],
   ]) {
     const [x, y, z] = globe(u, v)
     s.oval(eyes, tint, [x, y, (z + 0.004) * side], [r, r * 1.04, r * 0.39])
   }
   const path = (pts) => pts.map(([x, y]) => [x, y, exterior(faceField, x, y) + 0.006])
   line(
-    head,
-    0x6a2a19,
+    brows,
+    0x612017,
     path([
       [0.053, 0.215],
       [0.135, 0.264],
       [0.216, 0.28],
       [0.298, 0.247],
     ]),
-    [0.002, 0.016, 0.018, 0.002],
+    [0.002, 0.021, 0.022, 0.003],
   )
   line(
-    head,
+    brows,
     0x9f4b24,
     path([
       [0.087, 0.249],
@@ -330,28 +337,32 @@ function face(s, head, eyes, lids, side) {
   }
 }
 
+function jawRadius(a, y) {
+  const dx = cos(a),
+    dz = sin(a)
+  let lo = 0,
+    hi = 0.68
+  for (let i = 0; i < 13; i++) {
+    const r = (lo + hi) * 0.5
+    if (faceField(smileX + r * dx, y, r * dz) < 0) lo = r
+    else hi = r
+  }
+  return lo
+}
+
 function smile(s, head) {
   function point(u, v, lift) {
     const a = smileAngle * u
     const width = max(0, 1 - u * u)
     const y = lip(u) - (1 - v) * 0.061 * width ** 0.86
-    const dx = cos(a),
-      dz = sin(a)
-    let lo = 0,
-      hi = 0.68
-    for (let i = 0; i < 13; i++) {
-      const r = (lo + hi) * 0.5
-      if (faceField(smileX + r * dx, y, r * dz) < 0) lo = r
-      else hi = r
-    }
-    const r = lo + lift * mix(0.48, 1, fade(0.08, 0.58, abs(u)))
-    return [smileX + r * dx, y, r * dz]
+    const r = jawRadius(a, y) + lift * mix(0.48, 1, fade(0.08, 0.58, abs(u)))
+    return [smileX + r * cos(a), y, r * sin(a)]
   }
   patch(s, head, 56, 14, 1, (a, v) => {
     const u = 1 - 2 * a
     pigment.setHex(0x1e0a17)
     blend(0x481428, fade(1, 0.05, v))
-    blend(0xff7882, fade(0.49, 0.33, v + 0.43 * u * u) * fade(0.91, 0.53, abs(u)))
+    blend(0xff7882, fade(0.41, 0.27, v + 0.5 * u * u) * fade(0.91, 0.53, abs(u)))
     blend(0x481320, fade(0.14, 0.02, v))
     return point(u, v, 0.015)
   })
@@ -381,6 +392,68 @@ function smile(s, head) {
       [0.002, 0.013, 0.008, 0.001],
       8,
     )
+  }
+}
+
+function expressionKeys(group, sample) {
+  const mesh = group.children.find((child) => child.isMesh)
+  const geo = mesh.geometry
+  const { position } = geo.attributes
+  const targets = Array.from({ length: 3 }, () => new T.Float32BufferAttribute(position.count * 3, 3))
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i),
+      y = position.getY(i),
+      z = position.getZ(i)
+    sample(x, y, z).forEach(([a, b, c], key) => {
+      targets[key].setXYZ(i, a - x, b - y, c - z)
+    })
+  }
+  geo.morphTargetsRelative = true
+  geo.morphAttributes.position = targets
+  mesh.updateMorphTargets()
+  return mesh.morphTargetInfluences
+}
+
+function expressions(eyes, brows, mouth) {
+  const eye = expressionKeys(eyes, (x, y, z) => {
+    const u = (x - eyeX) / 0.161
+    const center = clamp(1 - u * u - 41 * y * y)
+    const arc = clamp(1 - u * u)
+    const shift = (dx, dy) => [x + dx, y + dy, z - Math.sign(z) * (0.44 * dx + y * dy * 2)]
+    return [
+      shift(-0.035 * center, 0.028 * arc - 0.16 * y),
+      shift(0.018 * center, 0.16 * y - 0.029 * center),
+      shift(0.019 * center, -0.028 * u - 0.09 * y + 0.024 * center),
+    ]
+  })
+  const brow = expressionKeys(brows, (x, y, z) => {
+    const u = (x - eyeX) / 0.122
+    const depth = abs(z) - exterior(faceField, x, y)
+    const lift = (dy) => [x, y + dy, Math.sign(z) * (depth + 0.005 + exterior(faceField, x, y + dy))]
+    return [lift(0.047 - 0.018 * u), lift(0.066 + 0.048 * u), lift(-0.024 - 0.048 * u)]
+  })
+  const smile = expressionKeys(mouth, (x, y, z) => {
+    const a = Math.atan2(z, x - smileX)
+    const u = a / smileAngle
+    const depth = Math.hypot(x - smileX, z) - jawRadius(a, y)
+    function move(angle, height) {
+      const r = jawRadius(angle, height) + depth
+      return [smileX + r * cos(angle), height, r * sin(angle)]
+    }
+    const opening = y - lip(u)
+    return [
+      move(a, y + 0.031 + 0.83 * opening),
+      move(a * 0.78, -0.258 - 0.043 * u * u + 1.4 * opening),
+      move(a, y - 0.034 * u ** 4 - 0.78 * opening),
+    ]
+  })
+  const features = [eye, brow, smile]
+  return (happy, startled, intent) => {
+    for (const weights of features) {
+      weights[0] = happy
+      weights[1] = startled
+      weights[2] = intent
+    }
   }
 }
 
@@ -498,10 +571,12 @@ function velvetAntler() {
     [-1.223, -0.125, -0.121],
     [0.16, 1.17, 0.121],
     0.022,
-    (_x, y) => {
-      pigment.setHex(0x532416)
-      blend(0x9e5326, fade(0.112, 0.832, y))
-      blend(0xffce86, 0.87 * fade(0.779, 1.103, y))
+    (x, y, z) => {
+      const crown = y + 0.022 * sin(x * 13 + z * 35) + 0.02 * sin(y * 22)
+      pigment.setHex(0x47202a)
+      blend(0x9e5326, fade(0.112, 0.734, y))
+      blend(0xf19b45, fade(0.62, 0.884, crown))
+      blend(0xffe6a3, fade(0.803, 1.011, crown))
       return pigment
     },
   )
@@ -513,6 +588,22 @@ function velvetAntler() {
   }
   geometry.computeVertexNormals()
   return geometry
+}
+
+function wishStar(s, horn) {
+  const loop = joint(horn, -0.853, 0.748, 0.121)
+  s.add(loop, new T.TorusGeometry(0.061, 0.014, 8, 19), gold, [0, 0, 0], [1, 1, 1], [0, PI / 2, 0.42])
+  const charm = joint(loop, 0, -0.053)
+  s.oval(charm, light, [0, -0.024, 0], [0.024, 0.038, 0.024])
+  const star = new T.Shape()
+  star.moveTo(0, -0.034)
+  star.quadraticCurveTo(0.016, -0.129, 0.094, -0.144)
+  star.quadraticCurveTo(0.016, -0.158, 0, -0.261)
+  star.quadraticCurveTo(-0.016, -0.158, -0.094, -0.144)
+  star.quadraticCurveTo(-0.016, -0.129, 0, -0.034)
+  s.panel(charm, gold, star, 0.019, 0.012)
+  s.add(charm, new T.OctahedronGeometry(), 0xfff2ae, [0, -0.144, 0.021], [0.033, 0.065, 0.024])
+  return charm
 }
 
 function collar(s, chest, side) {
@@ -549,8 +640,43 @@ function collar(s, chest, side) {
     dir.z = side * sin(a)
     const rotation = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), dir)
     const angles = new T.Euler().setFromQuaternion(rotation)
-    s.add(chest, bead, gold, p.toArray(), [0.038, 0.038, 0.023], [angles.x, angles.y, angles.z])
+    if (!i) {
+      s.oval(chest, light, p.toArray(), [0.073, 0.073, 0.023])
+      s.add(
+        chest,
+        new T.OctahedronGeometry(1, 1),
+        0x009481,
+        [p.x, p.y, p.z + 0.021 * side],
+        [0.051, 0.051, 0.04],
+      )
+      s.oval(chest, 0xfff2c5, [p.x - 0.01, p.y + 0.021, p.z + 0.053 * side], [0.009, 0.012, 0.01])
+    } else {
+      s.add(chest, bead, gold, p.toArray(), [0.038, 0.038, 0.023], [angles.x, angles.y, angles.z])
+    }
   }
+}
+
+function girth(s, chest, side) {
+  patch(s, chest, 40, 24, side, (u, v) => {
+    const a = u * PI,
+      d = v * 2 - 1
+    const x = 0.179 + 0.081 * d
+    const dy = cos(a),
+      dz = sin(a)
+    let lo = 0,
+      hi = 0.6
+    for (let i = 0; i < 12; i++) {
+      const r = (lo + hi) / 2
+      if (bodyField(x - 0.11 * r * dy, r * dy, r * dz) < 0) lo = r
+      else hi = r
+    }
+    const edge = fade(0.75, 1, abs(d))
+    pigment.setHex(0x961226)
+    blend(wine, edge)
+    blend(gold, fade(0.5, 0.66, abs(d)) * fade(0.92, 0.81, abs(d)))
+    const r = lo + 0.035 - 0.039 * edge
+    return [x - 0.11 * r * dy, r * dy, r * dz]
+  })
 }
 
 function harness(s, chest, side) {
@@ -569,7 +695,7 @@ function harness(s, chest, side) {
     line(0, 0.019, color, width)
     for (const sign of [-1, 1]) line(sign * width * 0.85, 0.047, gold, 0.013)
   }
-  strap((t, d) => [0.137 + 0.087 * t + d, 0.404 - 0.771 * t], 0.067, 0x961226)
+  girth(s, chest, side)
   strap((t, d) => [-0.71 + 1.631 * t, 0.074 + 0.302 * t ** 3 + d], 0.053, 0x711021)
   collar(s, chest, side)
   const bead = new T.SphereGeometry(1, 9, 6)
@@ -589,12 +715,25 @@ function harness(s, chest, side) {
     oval(chest, 0x037859, [x, y, z], [0.079, 0.079, 0.053])
     s.star(chest, x, y, z + side * 0.05, 0.054)
   }
-  const bell = joint(chest, 1.296, 0.054, 0.195 * side)
-  bell.rotation.z = 0.24
-  oval(bell, gold, [0, 0, 0], [0.104, 0.112, 0.105])
-  oval(bell, light, [-0.032, 0.041, 0.072 * side], [0.044, 0.041, 0.038])
-  oval(bell, 0x6a2f08, [0.006, -0.041, 0.095 * side], [0.027, 0.023, 0.013])
-  s.add(bell, new T.TorusGeometry(0.102, 0.011, 6, 18), light, [0, -0.013, 0], [1, 1, 1], [PI / 2, 0, 0])
+  const hinge = joint(chest, 1.299, 0.196, 0.212 * side)
+  const bell = joint(hinge, 0, -0.18)
+  s.add(hinge, new T.TorusGeometry(0.052, 0.015, 7, 18), gold, [0, -0.038, 0], [1, 1, 1])
+  oval(bell, 0xf6a524, [0, 0, 0], [0.117, 0.122, 0.117])
+  oval(bell, light, [0, 0.105, 0], [0.051, 0.027, 0.05])
+  s.add(bell, new T.TorusGeometry(0.115, 0.012, 8, 24), light, [0, -0.006, 0], [1, 1, 1], [PI / 2, 0, 0])
+  oval(bell, 0xfff6bd, [-0.037, 0.057, 0.096 * side], [0.024, 0.018, 0.009])
+  oval(bell, 0x57240f, [0, -0.049, 0.105 * side], [0.023, 0.021, 0.011])
+  cord(
+    bell,
+    0x57240f,
+    [
+      [0, -0.049, 0.107 * side],
+      [0, -0.102, 0.067 * side],
+      [0, -0.122, 0],
+    ],
+    0.008,
+  )
+  return hinge
 }
 
 function groom(s, group, side) {
@@ -703,20 +842,6 @@ function tufts(s, head, chest, ear, side) {
       0.019,
       1.5,
     )
-    const a = 1.136 - 0.029 * i,
-      b = 0.177 - 0.022 * i
-    const z = 0.054 + 0.023 * i
-    neck(
-      i % 2 ? 0xf9d1a0 : 0xffdfae,
-      [
-        [a, b, z],
-        [a + 0.012, b - 0.146, z + 0.048],
-        [a - 0.042, b - 0.28, z + 0.037],
-        [a - 0.118 - 0.039 * sin(4.21 * i), b - 0.385, z + 0.005],
-      ],
-      0.063,
-      1.11,
-    )
   }
   for (let i = 0; i < 7; i++) {
     const t = i / 6
@@ -772,15 +897,58 @@ function tailFur(s, tail) {
   }
 }
 
+const clear = { strain: 0, shake: 0, release: 0 }
+
+function haul(
+  { chest, head, legs, tail, ears, bells, charm, forelock },
+  stride,
+  strain,
+  shake,
+  release,
+) {
+  const thrust = cos(stride - 0.36)
+  chest.position.x += (0.157 + 0.105 * thrust) * strain + 0.18 * release
+  chest.position.y += (0.088 * sin(stride + 0.6) - 0.089) * strain + 0.169 * release
+  chest.rotation.z += (0.075 * thrust - 0.132) * strain + 0.098 * release
+  head.rotation.z += (0.112 * sin(stride - 0.48) - 0.23) * strain + 0.26 * shake + 0.225 * release
+  head.rotation.y += 0.34 * shake - 0.08 * strain
+  head.rotation.x -= 0.22 * shake
+  tail.rotation.z += 0.42 * strain - 0.32 * release
+  forelock.rotation.z += 0.21 * strain - 0.38 * shake - 0.25 * release
+  charm.rotation.z += 0.35 * strain - 0.55 * shake - 0.42 * release
+  for (let i = 0; i < ears.length; i++) {
+    const side = i ? 1 : -1
+    const ear = ears[i].rotation
+    ear.y += 0.19 * shake - side * 0.21 * strain
+    ear.z = mix(ear.z, 0.54 + 0.17 * cos(stride - i), strain * 0.88)
+    ear.z = mix(ear.z, -0.55 + 0.13 * side, release) - 0.39 * shake * side
+    bells[i].rotation.z += 0.25 * strain + 0.38 * shake - 0.47 * release
+  }
+  for (const { thigh, knee, front, sign } of legs) {
+    const phase = stride + sign * 0.94 + (front ? 0 : PI)
+    const reach = 0.55 * sin(phase - 0.87) - 0.139 * sin(2 * phase)
+    const catchUp = front ? -0.96 + 0.46 * sin(phase - 1.52) : -0.51 + 0.35 * sin(phase + 0.44)
+    thigh.rotation.z = mix(thigh.rotation.z, (front ? 0.713 : -0.49) + reach, strain * 0.78)
+    knee.rotation.z = mix(knee.rotation.z, catchUp, strain * 0.76)
+    thigh.rotation.z = mix(thigh.rotation.z, (front ? 1.18 : -1.12) - sign * 0.19, release * 0.84)
+    knee.rotation.z = mix(knee.rotation.z, front ? -0.182 + sign * 0.09 : -0.112, release * 0.83)
+  }
+}
+
 export function reindeer(s, parent) {
   const chest = joint(parent, 2.407, -0.068, 0)
   const tail = joint(chest, -0.993, 0.127, 0)
   const head = joint(chest, 1.359, 0.748, 0)
   const eyes = joint(head, 0, eyeY)
   const lids = joint(head)
+  const brows = joint(head)
+  const mouth = joint(head)
+  const forelock = joint(head, 0.162, 0.398)
+  const hair = joint(forelock, -0.162, -0.398)
   const buckle = joint(chest, -0.67, 0.077, 0.549)
   const legs = body(s, chest)
   const ears = []
+  const bells = []
   const skull = surface(faceField, [-0.61, -0.55, -0.56], [noseX + 0.14, 0.61, 0.56], 0.022, fur)
   const { color, normal } = skull.attributes
   for (let i = 0; i < color.count; i++) {
@@ -788,11 +956,12 @@ export function reindeer(s, parent) {
     for (let k = 0; k < 3; k++) color.setComponent(i, k, color.getComponent(i, k) * shade)
   }
   head.add(new T.Mesh(skull, s.face))
-  smile(s, head)
+  smile(s, mouth)
   const antler = velvetAntler()
+  let charm
   for (const sign of [-1, 1]) {
-    harness(s, chest, sign)
-    face(s, head, eyes, lids, sign)
+    bells.push(harness(s, chest, sign))
+    face(s, head, eyes, lids, brows, sign)
     const near = sign === 1
     const ear = joint(head, near ? -0.311 : -0.135, 0.213, 0.268 * sign)
     ear.rotation.y = 0.427 * sign
@@ -802,6 +971,7 @@ export function reindeer(s, parent) {
     const horn = joint(head, near ? -0.256 : -0.014, 0.391, 0.201 * sign)
     horn.rotation.set(0.166 * sign, 0.14 * sign, near ? 0.117 : -0.306)
     s.add(horn, antler, near ? 0xfff9eb : 0xc2a693, [0, 0, 0], [1, 1, 1])
+    if (near) charm = wishStar(s, horn)
     s.add(
       horn,
       new T.TorusGeometry(0.077, 0.018, 6, 20),
@@ -811,8 +981,53 @@ export function reindeer(s, parent) {
       [PI / 2, 0, 0.085],
     )
   }
-  crownFur(s, head)
+  crownFur(s, hair)
   tailFur(s, tail)
+  s.bake()
+  const emote = expressions(eyes, brows, mouth)
+  const rig = { chest, head, legs, tail, ears, bells, charm, forelock }
+  let happy = 0,
+    startled = 0,
+    intent = 0
+
+  function perform(t, dt, cues, stride) {
+    const { phase, joy, alarm, lift, reset, idle, crash, surge, motion, pull } = cues
+    const listen = idle ? fade(1.13, 0.37, abs(phase - 3.28)) * motion : 0
+    const blend = reset ? 1 : 1 - Math.exp(-19 * dt)
+    happy = mix(happy, joy, blend)
+    startled = mix(startled, alarm * (1 - joy), blend)
+    intent = mix(intent, lift * (1 - joy) * (1 - alarm), blend)
+    const { strain, shake, release } = cues.coal ?? clear
+    const relief = release * 0.84
+    const focus = strain * (1 - startled) * (1 - relief) * 0.89
+    const rest = 1 - relief - focus
+    emote(happy * rest + relief, startled * rest, intent * rest + focus)
+    const close = fade(idle ? 0.7 : 0.84, idle ? 0.88 : 0.98, happy)
+    eyes.scale.y *= (1 - 0.96 * close) * (1 - 0.31 * strain) * (1 - 0.67 * abs(shake))
+    lids.visible = eyes.scale.y < 0.56
+    eyes.visible = !lids.visible
+    head.rotation.y -= 0.17 * listen
+    head.rotation.x += 0.184 * listen - 0.09 * startled * motion
+    head.rotation.z += motion * (0.117 * happy + 0.171 * intent - 0.14 * startled)
+    forelock.rotation.z = 0.18 * pull + motion * (0.086 * cos(stride - 0.8) - 0.173 * startled)
+    tail.rotation.y = motion * (0.21 + 0.21 * happy) * sin(stride + 1.8)
+    charm.rotation.z = -0.38 + motion * (0.33 * sin(stride - 0.3) - 0.33 * pull + 0.26 * startled)
+    charm.rotation.y = 0.28 + motion * 0.33 * sin(t * 3.8)
+    for (let i = 0; i < ears.length; i++) {
+      const side = i ? 1 : -1
+      ears[i].rotation.y = side * (0.427 + 0.28 * listen + 0.15 * motion * cos(stride - 0.64 * i))
+      ears[i].rotation.z +=
+        motion * (0.34 * intent - 0.16 * happy - 0.28 * startled + 0.26 * side * listen)
+      const swing = sin(stride - 1.18 - 0.75 * i)
+      bells[i].rotation.z =
+        0.15 + motion * (swing * (surge ? 0.48 : 0.32) - 0.38 * startled) - 0.25 * pull
+      bells[i].rotation.x = side * (-0.23 + motion * 0.16 * cos(stride * 2 - i))
+    }
+    if (strain || shake || release) haul(rig, stride, strain, shake, release)
+    if (crash) {
+      ears[0].rotation.z = ears[1].rotation.z = 0.71 * motion
+    }
+  }
 
   return {
     chest,
@@ -823,6 +1038,7 @@ export function reindeer(s, parent) {
     buckle,
     legs,
     ears,
+    perform,
     noseOffset: new T.Vector3(noseX, noseY, 0),
   }
 }

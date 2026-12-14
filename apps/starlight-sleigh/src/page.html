@@ -58,6 +58,11 @@
         <symbol id="help" viewBox="0 0 24 24">
           <path d="M7.5 8C7.5 1 18 2 16.2 8.5 15.5 11 12 11 12 15M12 19v.6" stroke-width="2.55" />
         </symbol>
+        <symbol id="translate" viewBox="0 0 24 24">
+          <path
+            d="M2 5h12M8 2v3m3.7 0C11 10 7.6 14 2.8 16M5 8c1.4 3.1 3.3 5.2 6 6.6M11 22l5-12h1l5 12m-9-4h7"
+          />
+        </symbol>
         <symbol id="down" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6" /></symbol>
         <symbol id="shareIcon" viewBox="0 0 24 24">
           <path d="M12 16V2m-5 5 5-5 5 5M7 10H4v11h16V10h-3" />
@@ -65,25 +70,26 @@
       </defs>
     </svg>
     <main id="game" data-mode="title" aria-label="Starlight Sleigh">
-      <canvas id="world" aria-label="A sleigh flying over snowy towns around the world"></canvas>
+      <canvas id="world" data-label="world"></canvas>
       <canvas id="effects" aria-hidden="true"></canvas>
       <div id="shade"></div>
       <section id="home">
         <header id="brand">
           <h1 aria-label="Starlight Sleigh"><canvas id="logo">Starlight Sleigh</canvas></h1>
-          <div class="subtitle"><i></i>Race to Christmas<i></i></div>
+          <div class="subtitle"><i></i><span data-text="subtitle"></span><i></i></div>
         </header>
         <div id="launch">
           <button class="primary" id="start">
-            <svg><use href="#play" /></svg><span>Tap <span class="space">or Space </span>to Fly</span>
+            <svg><use href="#play" /></svg><span class="space" data-text="start"></span
+            ><span class="touch" data-text="tap"></span>
           </button>
-          <div id="bestLabel">Personal best <strong id="record">0</strong></div>
+          <div id="bestLabel"><span data-text="best"></span> <strong id="record">0</strong></div>
         </div>
         <button class="pill" id="leaders">
-          <svg><use href="#cup" /></svg>Leaderboard
+          <svg><use href="#cup" /></svg><span data-text="leaders"></span>
         </button>
         <button class="pill" id="preview">
-          <svg><use href="#present" /></svg><span>Preview Dec 25 Finale</span>
+          <svg><use href="#present" /></svg><span data-text="preview"></span>
         </button>
       </section>
       <section id="clock" aria-label="Countdown to Christmas">
@@ -101,15 +107,35 @@
         </svg>
         <div>
           <div class="digits"><b>00</b><em>:</em><b>00</b><em>:</em><b>00</b><em>:</em><b>00</b></div>
-          <div class="units"><span>Days</span><span>Hrs</span><span>Min</span><span>Sec</span></div>
+          <div class="units">
+            <span data-text="days"></span><span data-text="hours"></span><span data-text="minutes"></span
+            ><span data-text="seconds"></span>
+          </div>
+        </div>
+      </section>
+      <section id="flightMap" data-label="position">
+        <canvas id="globe" aria-hidden="true"></canvas>
+        <div>
+          <div id="country"></div>
+          <div id="city"></div>
+          <div id="passage" aria-hidden="true"><i></i></div>
         </div>
       </section>
       <nav id="tools">
-        <button class="round" id="pauseGame" aria-label="Pause">
+        <button class="round" id="pauseGame" data-label="pause">
           <svg><use href="#pause" /></svg>
         </button>
-        <button class="round" id="instructions" aria-label="How to play">
+        <button class="round" id="instructions" data-label="help">
           <svg><use href="#help" /></svg>
+        </button>
+        <button
+          class="round"
+          id="language"
+          data-label="language"
+          aria-haspopup="dialog"
+          aria-controls="modal"
+        >
+          <svg aria-hidden="true"><use href="#translate" /></svg>
         </button>
         <button class="round" id="sound" aria-label="Mute sound">
           <svg><use href="#speaker" /></svg>
@@ -123,89 +149,123 @@
         <div id="combo"><b></b><b></b><b></b></div>
         <div id="message"></div>
         <div id="surge">
-          Starlight Surge
+          <span data-text="surge"></span>
           <div></div>
         </div>
       </section>
+      <div id="visitorEffect" role="status" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M3 4 11 12 3 20M13 4 21 12 13 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="4"
+          />
+        </svg>
+        <span></span><i></i>
+      </div>
       <section id="finish" class="panel">
-        <div class="eyebrow" id="resultTag">Flight complete</div>
-        <h2>Snow landing!</h2>
+        <div class="eyebrow" id="resultTag"></div>
+        <h2 data-text="landing"></h2>
         <div class="totals">
-          <div>Run score<b id="runScore"></b></div>
-          <div>Personal best<b id="bestScore"></b></div>
+          <div><span data-text="score"></span><b id="runScore"></b></div>
+          <div><span data-text="best"></span><b id="bestScore"></b></div>
         </div>
         <button class="textLink" id="rank">
           <svg><use href="#cup" /></svg><span></span>
         </button>
         <button class="primary" id="again">
-          <svg><use href="#play" /></svg>Fly Again
+          <svg><use href="#play" /></svg><span data-text="again"></span>
         </button>
-        <button class="plain" id="return">Back to title</button>
+        <button class="plain" id="return" data-text="back"></button>
       </section>
       <section id="pauseMenu" class="panel">
-        <div class="eyebrow">Flight paused</div>
-        <h2>Catch your breath</h2>
+        <div class="eyebrow" data-text="paused"></div>
+        <h2>
+          <span id="departure"></span> <span aria-hidden="true">→</span> <span id="destination"></span>
+        </h2>
+        <canvas id="atlas" role="img"></canvas>
         <button class="primary" id="resume">
-          <svg><use href="#play" /></svg>Resume
+          <svg><use href="#play" /></svg><span data-text="resume"></span>
         </button>
-        <button class="plain" id="quit">End flight</button>
+        <button class="plain" id="quit" data-text="quit"></button>
       </section>
       <section id="end">
         <button class="pill" id="exitPreview">
-          <svg><use href="#back" /></svg>Exit preview
+          <svg><use href="#back" /></svg><span data-text="exit"></span>
         </button>
         <header id="greeting">
-          <div class="eyebrow">Christmas Day</div>
-          <h2>Merry Christmas!</h2>
+          <div class="eyebrow"></div>
+          <h2></h2>
         </header>
         <div id="podiumLabels"></div>
         <div id="celebrate">
           <div id="personal"></div>
           <button id="open" class="primary">
-            <svg><use href="#present" /></svg>See your gift
+            <svg><use href="#present" /></svg><span data-text="open"></span>
           </button>
-          <button class="plain" id="finalBoard">Final standings</button>
+          <button class="plain" id="finalBoard" data-text="finalBoard"></button>
         </div>
         <div id="giftAction">
-          <div id="rotateHint">Drag to rotate</div>
+          <div id="rotateHint" data-text="rotate"></div>
           <div class="buttons">
             <button class="primary" id="save">
-              <svg><use href="#down" /></svg>Save card</button
+              <svg><use href="#down" /></svg><span data-text="saveCard"></span></button
             ><button class="pill" id="share">
-              <svg><use href="#shareIcon" /></svg>Share
+              <svg><use href="#shareIcon" /></svg><span data-text="share"></span>
             </button>
           </div>
-          <button class="plain" id="replay">Back to winners</button>
+          <button class="plain" id="replay" data-text="replay"></button>
         </div>
       </section>
       <dialog id="modal" class="panel">
-        <button class="round" id="close" aria-label="Close">
+        <button class="round" id="close" data-label="close">
           <svg><use href="#cross" /></svg>
         </button>
+        <section id="languagePage" hidden>
+          <h2 id="languageTitle" data-text="language"></h2>
+          <button id="automatic" aria-pressed="false">
+            <svg aria-hidden="true"><use href="#translate" /></svg>
+            <span data-text="auto"></span>
+            <strong id="detected"></strong>
+          </button>
+          <div id="languageList"></div>
+        </section>
         <section id="board">
-          <div class="eyebrow" id="boardLabel">North Pole</div>
-          <h2>Leaderboard</h2>
-          <div id="boardTabs" role="group" aria-label="Leaderboard" hidden>
-            <button id="localTab" aria-pressed="true" aria-controls="localBoard">North Pole</button>
-            <button id="friendsTab" aria-pressed="false" aria-controls="friendsBoard">Friends</button>
+          <div class="eyebrow" id="boardLabel" data-text="pole"></div>
+          <h2 data-text="leaders"></h2>
+          <div id="boardTabs" role="group" data-label="leaders" hidden>
+            <button
+              id="localTab"
+              aria-pressed="true"
+              aria-controls="localBoard"
+              data-text="pole"
+            ></button>
+            <button
+              id="friendsTab"
+              aria-pressed="false"
+              aria-controls="friendsBoard"
+              data-text="friends"
+            ></button>
           </div>
           <section id="localBoard">
             <div id="rows"></div>
             <form id="profile">
-              <label for="name">Your name</label
-              ><input id="name" maxlength="14" autocomplete="off" spellcheck="false" /><button>
-                Save
-              </button>
+              <label for="name" data-text="name"></label
+              ><input id="name" dir="auto" maxlength="14" autocomplete="off" spellcheck="false" /><button
+                data-text="save"
+              ></button>
             </form>
-            <p id="privacy">Saved on this browser. Your rivals are simulated.</p>
+            <p id="privacy"></p>
           </section>
           <section id="friendsBoard" hidden>
             <form id="friendForm">
               <h3 id="friendsHeading"></h3>
               <p id="friendsIntro"></p>
-              <label for="friendName">Choose a nickname</label>
+              <label for="friendName" data-text="nickname"></label>
               <input
                 id="friendName"
+                dir="ltr"
                 required
                 pattern="[A-Za-z0-9]{1,12}"
                 maxlength="12"
@@ -214,36 +274,33 @@
                 autocapitalize="off"
                 spellcheck="false"
               />
-              <p id="nicknameHint">Use 1–12 letters (A–Z) or digits.</p>
-              <button class="primary" id="enterBoard">Create board</button>
-              <p class="finePrint">
-                Anyone with the invite can join and see your nickname and best score. Boards expire after
-                60 days or 30 days without a join or new best.
-              </p>
+              <p id="nicknameHint" data-text="hint"></p>
+              <button class="primary" id="enterBoard"></button>
+              <p class="finePrint" data-text="terms"></p>
             </form>
             <div id="joinedBoard" hidden>
               <div id="friendRows"></div>
               <div class="friendActions">
                 <button id="invite" class="pill" aria-expanded="false" aria-controls="invitePanel">
-                  <svg><use href="#shareIcon" /></svg>Invite
+                  <svg><use href="#shareIcon" /></svg><span data-text="invite"></span>
                 </button>
-                <button id="refreshBoard" class="textLink">Refresh</button>
+                <button id="refreshBoard" class="textLink" data-text="refresh"></button>
               </div>
               <div id="invitePanel" hidden>
-                <canvas id="friendQR" role="img" aria-label="Scan to join this leaderboard"></canvas>
-                <label for="inviteLink">Scan or share this invite</label>
+                <canvas id="friendQR" role="img" data-label="scan"></canvas>
+                <label for="inviteLink" data-text="inviteLabel"></label>
                 <div class="friendActions">
-                  <input id="inviteLink" readonly />
-                  <button class="textLink" id="copyInvite">Copy link</button>
+                  <input id="inviteLink" dir="ltr" readonly />
+                  <button class="textLink" id="copyInvite" data-text="copy"></button>
                 </div>
               </div>
               <p class="finePrint" id="boardExpiry"></p>
-              <button id="leaveBoard" class="plain">Leave board</button>
+              <button id="leaveBoard" class="plain" data-text="leave"></button>
               <div id="leavePrompt" hidden>
-                <p>Remove your nickname and score from this board?</p>
+                <p data-text="remove"></p>
                 <div class="friendActions">
-                  <button class="pill" id="keepBoard">Stay</button>
-                  <button class="textLink" id="confirmLeave">Remove me</button>
+                  <button class="pill" id="keepBoard" data-text="stay"></button>
+                  <button class="textLink" id="confirmLeave" data-text="confirm"></button>
                 </div>
               </div>
             </div>
@@ -251,30 +308,19 @@
           </section>
         </section>
         <section id="helpPage">
-          <div class="eyebrow">Flight school</div>
-          <h2>How to play</h2>
-          <p>
-            Tap, click or press Space to climb. Release to glide down. Fly through each gap for
-            <strong>1 point</strong>.
-          </p>
-          <p>
-            Skim a chimney or a candy arch for <strong>2 extra points</strong>. Stay above the rooftops
-            and below the top of the sky.
-          </p>
-          <p>
-            Collect golden bells for <strong>3 points</strong> and red ornaments for <strong>5</strong>.
-            Collect three in a row to attract pickups and double gate points for five seconds.
-          </p>
-          <p>
-            Chase a top-three finish by Christmas. Open your gift from December 25 to 31. A new season
-            starts January 1. %%TEASER%%
-          </p>
-          <button id="gotIt" class="primary">Got it</button>
+          <div class="eyebrow" data-text="school"></div>
+          <h2 data-text="help"></h2>
+          <p data-text="climb"></p>
+          <p data-text="skim"></p>
+          <p data-text="collect"></p>
+          <p data-text="throws"></p>
+          <p><span data-text="season"></span> %%TEASER%%</p>
+          <button id="gotIt" class="primary" data-text="gotIt"></button>
         </section>
       </dialog>
       <div id="notice" role="status"></div>
       <div id="loading">
-        Preparing your sleigh…
+        <span data-text="loading">Preparing your sleigh…</span>
         <noscript>Enable JavaScript to fly Santa’s sleigh through the Christmas village.</noscript>
       </div>
     </main>

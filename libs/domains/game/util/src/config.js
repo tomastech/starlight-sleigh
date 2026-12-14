@@ -1,3 +1,5 @@
+export const passDistance = 1.84
+
 export const CONFIG = {
   gravity: 19.2,
   flapForce: 6.15,

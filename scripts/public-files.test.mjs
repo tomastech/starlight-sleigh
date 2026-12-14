@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { checkOutputPaths } from './outputs.mjs'
+import { checkOutputPaths, siteMedia } from './outputs.mjs'
 import { collectSources, screen } from './public-files.mjs'
 
 async function fixture(t) {
@@ -38,14 +38,10 @@ test('the project license receives the same privacy check as source', async (t) 
   await assert.rejects(collectSources(root), /possible private data/)
 })
 
-test('only approved video, social card and icon bytes can be published', async (t) => {
+test('only approved public artwork and video bytes can be published', async (t) => {
   const root = await fixture(t)
   await mkdir(join(root, 'media'))
-  for (const name of [
-    'Starlight-Sleigh.mp4',
-    'starlight-sleigh-card.jpg',
-    'starlight-sleigh-icon.png',
-  ]) {
+  for (const name of siteMedia) {
     const file = join(root, 'media', name)
     await writeFile(file, 'unreviewed')
     await assert.rejects(collectSources(root), /Review changed media/)
@@ -63,6 +59,20 @@ test('source collection excludes captures and refuses unknown files or links', a
   await assert.rejects(collectSources(root), /unrecognized/)
   await rm(join(root, '.env'))
   await symlink('README.md', join(root, 'AGENTS.md'))
+  await assert.rejects(collectSources(root), /unrecognized/)
+})
+
+test('locale modules are screened and the locale directory rejects other files', async (t) => {
+  const root = await fixture(t)
+  const path = 'libs/domains/game/feature-flight/src/locales'
+  await mkdir(join(root, path), { recursive: true })
+  const file = join(root, path, 'zh-TW.js')
+  await writeFile(file, "export default {language:'語言'}")
+  assert.deepEqual(Object.keys(await collectSources(root)), [path + '/zh-TW.js'])
+  await writeFile(file, ['pilot', 'example.com'].join('@'))
+  await assert.rejects(collectSources(root), /possible private data/)
+  await writeFile(file, 'export default {}')
+  await writeFile(join(root, path, 'notes.js'), 'private')
   await assert.rejects(collectSources(root), /unrecognized/)
 })
 

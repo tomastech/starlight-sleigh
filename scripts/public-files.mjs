@@ -4,6 +4,12 @@ import { join, posix } from 'node:path'
 import { checkOutputPaths, escapeNotice, notices, standalone, webFiles, siteMedia } from './outputs.mjs'
 
 const reviewedMedia = new Map([
+  ['media/sleigh-192.png', '79928c4e8612d0ddb7104c4b106a22ebc301a100c32b1d6b6f82feab3981bcd2'],
+  ['media/sleigh-512.png', '6dba5e424370e3ea70ae08883119bd76b43e390ce41037c43313afb50cfb44bf'],
+  ['media/sleigh-apple.png', '4da79cc72ea892551bd53934dca2ae1861c5e184581a5eddb9c228c9e870b159'],
+  ['media/sleigh-maskable.png', '4c8898fe147242c35f50d63fcf2c99ee7c5c956db77870285b24ba60f891c0f2'],
+  ['media/sleigh-tall.jpg', '1f66c2395d7365a10714285ba24284104b05eaf481dcc34740240be454bd1e43'],
+  ['media/sleigh-wide.jpg', '677962593e9c585033eebfc26cce4615f61aae06520ec017e7c243b284e94bbb'],
   ['media/Starlight-Sleigh.mp4', '0511e0e90b5ed3741ca6e67a22bf2a3d6d467994841ba75f586f518c677e2102'],
   [
     'media/starlight-sleigh-card.jpg',
@@ -56,6 +62,7 @@ const localOnly = new Set([
 const projectFile =
   /^(?:apps\/[\w-]+|libs\/(?:domains\/[\w-]+|shared)\/[\w-]+)\/(?:(?:package|project|tsconfig)\.json|src\/[\w.-]+\.(?:js|mjs|css|html))$/
 const script = /^scripts\/[a-z][\w.-]*\.mjs$/
+const locale = /^libs\/domains\/game\/feature-flight\/src\/locales\/[a-z]{2}(?:-[A-Z]{2})?\.js$/
 const signals = [
   /(?:\/(?:Users|home)\/[^/\s]+|[a-z]:[\\/]+Users[\\/]+[^\\/\s]+|file:\/\/\/)/i,
   /[\w.+-]{1,64}@[\w.-]+\.[a-z]{2,}\b/i,
@@ -85,7 +92,12 @@ export async function collectSources(root = '.') {
       }
       if (
         !entry.isFile() ||
-        !(rootFiles.includes(relative) || projectFile.test(relative) || script.test(relative))
+        !(
+          rootFiles.includes(relative) ||
+          projectFile.test(relative) ||
+          script.test(relative) ||
+          locale.test(relative)
+        )
       ) {
         throw Error('Review unrecognized source path in ' + (directory || 'workspace root'))
       }

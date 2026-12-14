@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { playFriends } from './friends.mjs'
+import { checkInstall } from './pwa.mjs'
 
 const local = pathToFileURL(resolve('Starlight Sleigh.html')).href
 const screenshots = process.env.CAPTURE
@@ -102,6 +103,7 @@ export async function play(name, host) {
     await context.setOffline(true)
     await page.goto(local)
     await ready(page)
+    assert.equal(await page.locator('link[rel="manifest"],script[src="register.js"]').count(), 0)
     const ids = await page.locator('[id]').evaluateAll((els) => els.map((el) => el.id))
     assert.equal(new Set(ids).size, ids.length)
     await mode(page, 'title')
@@ -273,6 +275,7 @@ export async function play(name, host) {
     console.error(name, 'touch play, pause, retry and orientation change passed')
     if (browserType === chromium) {
       await mobile.close()
+      await checkInstall(host)
       await playFriends(browser, host, { fly, season, shot })
     }
   } finally {

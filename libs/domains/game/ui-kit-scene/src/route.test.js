@@ -1,6 +1,41 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { crossing, leg, route, wrappedX } from './route.js'
+import { flightPoint } from './globe.js'
+
+test('the globe visits the Riviera and all requested cities at their scenery stops', () => {
+  assert.equal(route[0].name, 'Cagnes-sur-Mer')
+  const required = {
+    'Cagnes-sur-Mer': 'France',
+    Edinburgh: 'Scotland',
+    Obeliai: 'Lithuania',
+    'New York': 'USA',
+    Melbourne: 'Australia',
+    Zurich: 'Switzerland',
+    Shanghai: 'China',
+    'Mexico City': 'Mexico',
+  }
+  for (const [city, country] of Object.entries(required)) {
+    const matches = route.filter((stop) => stop.name === city)
+    assert.equal(matches.length, 1)
+    assert.equal(matches[0].country, country)
+    assert.ok(matches[0].landmark)
+  }
+  for (const [i, { lat, lon }] of route.entries()) {
+    const point = flightPoint(crossing(i * leg).progress)
+    assert.ok(Math.abs((Math.asin(point.y) * 180) / Math.PI - lat) < 1e-8)
+    assert.ok(Math.abs((Math.atan2(point.z, point.x) * 180) / Math.PI - lon) < 1e-8)
+    const next = flightPoint(i + 1)
+    const angle = point.angleTo(next)
+    assert.ok(angle > 0 && angle < Math.PI / 2)
+    for (const f of [0.15, 0.5, 0.95]) {
+      const current = flightPoint(i + f)
+      assert.ok(Math.abs(point.angleTo(current) - angle * f) < 1e-8)
+      assert.ok(Math.abs(current.length() - 1) < 1e-9)
+      assert.ok(current.distanceTo(flightPoint(i + f - route.length)) < 1e-9)
+    }
+  }
+})
 
 test('each sky holds at its stop and blends into the next, including the return', () => {
   for (const [i, place] of route.entries()) {

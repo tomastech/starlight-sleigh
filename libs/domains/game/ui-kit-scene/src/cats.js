@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { ellipse, fade, merge, surface } from './sculpt.js'
+import { animateKitten } from './kitten-motion.js'
 
 const { sin, cos, abs, PI } = Math
 const cream = 0xffeed1
@@ -8,14 +9,14 @@ const gold = 0xffbd3b
 const pink = 0xf07879
 const coats = [
   {
-    main: 0x373743,
-    shade: 0x191925,
-    bib: 0xb6b0a7,
+    main: 0x3e3d50,
+    shade: 0x1e1d30,
+    bib: 0xede2cd,
     iris: 0xb2f83f,
-    chin: 0x60545c,
+    chin: 0x827077,
     ribbon: 0xc0182d,
   },
-  { main: 0xf9a444, shade: 0xad401e, bib: 0xffe7b6, chin: 0xffe4b7, ribbon: 0x157359 },
+  { main: 0xf9a444, shade: 0xad401e, bib: 0xffe7b6, chin: 0xffe4b7, ribbon: 0x157359, iris: 0x91d9ff },
   {
     main: 0xfbf0d4,
     shade: 0x673223,
@@ -25,7 +26,8 @@ const coats = [
     ribbon: 0xb6122a,
   },
 ]
-const bead = new T.SphereGeometry(1, 24, 16)
+const bead = new T.SphereGeometry(1, 18, 12)
+const iris = glassIris()
 const joint = (parent, x = 0, y = 0, z = 0) => {
   const group = new T.Group()
   group.position.set(x, y, z)
@@ -33,8 +35,24 @@ const joint = (parent, x = 0, y = 0, z = 0) => {
   return group
 }
 
+function glassIris() {
+  const shape = new T.SphereGeometry(1, 32, 18)
+  const p = shape.attributes.position
+  const colors = []
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i)
+    const flare = fade(0.54, -0.8, y)
+    const rays = 0.1 * cos(15 * Math.atan2(y, x))
+    const tint = (0.39 + 1.2 * flare + rays) * fade(1, 0.87, Math.hypot(x, y))
+    colors.push(tint, tint, tint + 0.16 * (1 - flare))
+  }
+  shape.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  return shape
+}
+
 function pelt(index, coat) {
-  const g = new T.SphereGeometry(1, 96, 76)
+  const g = new T.SphereGeometry(1, 80, 66)
   const p = g.attributes.position
   const primary = new T.Color(coat.main)
   const dark = new T.Color(coat.shade)
@@ -97,7 +115,15 @@ const pawPad = surface(
   },
   [-0.13, -0.11, -0.109],
   [0.13, 0.11, 0.159],
-  0.009,
+  0.0105,
+  (x, y, z) => {
+    const toe = Math.min(abs(x), abs(abs(x) - 0.055))
+    const bean = Math.hypot(toe, z - 0.085 + 0.25 * abs(x))
+    const palm = Math.hypot(x * 0.71, z - 0.012 - 0.011 * cos(60 * x))
+    const spot = Math.max(fade(0.026, 0.016, bean), fade(0.041, 0.032, palm))
+    const shade = spot * fade(-0.035, -0.058, y)
+    return new T.Color(1, 1 - 0.74 * shade, 1 - 0.59 * shade)
+  },
 )
 
 const muzzle = surface(
@@ -108,7 +134,7 @@ const muzzle = surface(
   },
   [-0.201, -0.193, 0.206],
   [0.201, 0.018, 0.366],
-  0.009,
+  0.0105,
 )
 
 function ear(s, parent, sign, coat, index) {
@@ -157,17 +183,122 @@ function ear(s, parent, sign, coat, index) {
   return ear
 }
 
+function plume(s, root, coat, index) {
+  const sign = index === 0 ? -1 : 1
+  const tail = joint(root, sign * 0.104, -0.399, -0.16)
+  const path = new T.CatmullRomCurve3([
+    new T.Vector3(0, 0, 0),
+    new T.Vector3(sign * 0.2, 0.008, -0.05),
+    new T.Vector3(sign * 0.345, 0.1, -0.046),
+    new T.Vector3(sign * 0.427, 0.284, -0.032),
+    new T.Vector3(sign * 0.552, 0.359, 0.008),
+    new T.Vector3(sign * 0.658, 0.323, 0.06),
+  ])
+  const tube = new T.TubeGeometry(path, 40, 1, 10)
+  const { position, normal, uv } = tube.attributes
+  const tint = new T.Color()
+  const dark = new T.Color(coat.shade)
+  const point = new T.Vector3()
+  const bib = new T.Color(coat.bib)
+  const colors = []
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i)
+    const radius = (0.061 + 0.017 * sin(u * PI)) * Math.sqrt(1 - Math.max(0, u * 12.5 - 11.5) ** 2)
+    point.fromBufferAttribute(normal, i)
+    point.multiplyScalar(radius - 1)
+    position.setXYZ(
+      i,
+      position.getX(i) + point.x,
+      position.getY(i) + point.y,
+      position.getZ(i) + point.z,
+    )
+    tint.setHex(coat.main)
+    tint.lerp(dark, fade(-0.15, 0.6, sin(u * 28)) * 0.89)
+    tint.lerp(bib, fade(0.8, 0.86, u))
+    colors.push(tint.r, tint.g, tint.b)
+  }
+  tube.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  tube.computeVertexNormals()
+  s.add(tail, tube, 0xffffff, [0, 0, 0], [1, 1, 1])
+  return tail
+}
+
+function haunches(s, root, coat) {
+  const rump = joint(root, 0, -0.21, -0.058)
+  const shape = new T.SphereGeometry(1, 36, 32)
+  const p = shape.attributes.position
+  const main = new T.Color(coat.main)
+  const bib = new T.Color(coat.bib)
+  const shade = new T.Color(coat.shade)
+  const tint = new T.Color()
+  const colors = []
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i)
+    const stripe = fade(-0.1, 0.65, cos(14 * y + 1.8 * z)) * fade(0.7, 0.93, abs(x))
+    const edge = z + 0.058 * y + 0.022 * cos(34 * x + 5 * y)
+    tint
+      .copy(main)
+      .lerp(shade, stripe)
+      .lerp(bib, fade(0.47, 0.58, edge))
+    colors.push(tint.r, tint.g, tint.b)
+    p.setXYZ(i, x * (0.25 - 0.032 * y), y * 0.277, z * (0.222 - 0.017 * y))
+  }
+  shape.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  shape.computeVertexNormals()
+  s.add(rump, shape, 0xffffff, [0, -0.113, -0.038], [1, 1, 1])
+  for (const sign of [-1, 1]) {
+    s.oval(rump, coat.main, [sign * 0.148, -0.254, -0.015], [0.111, 0.159, 0.135], [0, 0, sign * 0.23])
+    s.add(rump, pawPad, coat.bib, [sign * 0.171, -0.352, 0.093], [0.94, 1, 1], [-0.8, 0, sign * 0.21])
+  }
+  return rump
+}
+
+function legs(s, root, index, coat) {
+  const paws = []
+  let mitten
+  for (const sign of [-1, 1]) {
+    const side = (n) => sign * n
+    const drop = index === 2 ? -side(0.042) : index === 0 ? side(-0.032) : side(0.009)
+    const shoulder = joint(root, side(0.166), -0.239, -0.037)
+    const x = index === 0 ? 0.045 - side(0.027) : side(0.015)
+    const y = (index === 0 ? -0.262 : -0.097) - drop
+    const z = index === 0 ? 0.246 : 0.169
+    paws.push(shoulder)
+    s.cord(
+      shoulder,
+      coat.main,
+      [
+        [0, 0, 0],
+        [x * 0.52 + side(0.022), y * 0.63, z * 0.48],
+        [x, y, z],
+      ],
+      [0.085, 0.092, 0.07],
+      14,
+    )
+    s.add(shoulder, pawPad, coat.bib, [x, y, z], [1, 1, 1])
+    if (sign < 0) mitten = joint(shoulder, x - 0.045, y, z + 0.205)
+  }
+  return { paws, mitten }
+}
+
 function kitten(s, body, index, x, y, z, yaw, roll) {
   const coat = coats[index]
   const root = joint(body, x, y, z),
     head = joint(root),
     eyes = joint(head, 0, 0.026, 0)
+  const pupils = [],
+    lids = joint(head)
+  const mouth = joint(head, 0, -0.137, 0.318)
+  const bell = joint(root, 0, -0.245, 0.168)
+  const tail = plume(s, root, coat, index)
+  const rump = haunches(s, root, coat)
+  const { paws, mitten } = legs(s, root, index, coat)
+  root.name = ['Charcoal', 'Marmalade', 'Tabby'][index]
   const ears = []
   const spot = (parent, color, pos, size, angle) => s.add(parent, bead, color, pos, size, angle)
-  const sleepy = index === 1
   s.add(head, pelt(index, coat), 0xffffff, [0, 0, 0], [1, 1, 1])
-  s.oval(root, coat.main, [0, -0.294, -0.122], [0.272, 0.292, 0.195])
-  s.oval(root, coat.bib, [0, -0.257, 0.018], [0.196, 0.204, 0.132])
   const crownTint = new T.Color(coat.main)
   const shade = new T.Color(coat.shade)
   for (const [dx, h, b] of [
@@ -194,32 +325,25 @@ function kitten(s, body, index, x, y, z, yaw, roll) {
   }
   s.add(head, muzzle, coat.chin, [0, 0, 0], [1, 1, 1])
   for (const sign of [-1, 1]) {
-    const side = (n) => n * sign
     ears.push(ear(s, head, sign, coat, index))
-    const footX = side(index === 0 ? 0.139 : 0.181)
-    const drop = index === 2 ? -side(0.042) : index === 0 ? side(-0.032) : side(0.009)
-    const paw = joint(
-      root,
-      footX + (index === 0 ? 0.045 : 0),
-      (index === 0 ? -0.501 : -0.336) - drop,
-      index === 0 ? 0.209 : 0.132,
-    )
-    s.cord(
-      paw,
-      coat.main,
-      [
-        [0, index === 0 ? 0.183 : 0.064, -0.231],
-        [side(0.019), index === 0 ? 0.107 : 0.014, -0.123],
-        [0, -0.006, 0.013],
-      ],
-      [0.085, 0.087, 0.07],
-      14,
-    )
-    s.add(paw, pawPad, coat.bib, [0, 0, 0], [1, 1, 1])
   }
   s.bake(s.kitten)
   s.oval(root, coat.ribbon, [0, -0.253, 0], [0.239, 0.062, 0.183])
-  spot(root, gold, [0, -0.297, 0.194], [0.051, 0.053, 0.048])
+  spot(bell, gold, [0, -0.066, 0.026], [0.058, 0.058, 0.053])
+  spot(bell, black, [0, -0.082, 0.077], [0.013, 0.013, 0.006])
+  spot(bell, cream, [-0.021, -0.038, 0.066], [0.016, 0.011, 0.007])
+  s.cord(
+    bell,
+    0x84311d,
+    [
+      [-0.047, -0.076, 0.056],
+      [0, -0.084, 0.077],
+      [0.047, -0.076, 0.056],
+    ],
+    0.005,
+  )
+  spot(mouth, 0x441225, [0, -0.027, 0], [0.071, 0.061, 0.024])
+  spot(mouth, pink, [0, -0.059, 0.017], [0.045, 0.021, 0.011])
   for (const sign of [-1, 1]) {
     const side = (n) => n * sign
     const smile = [
@@ -242,58 +366,59 @@ function kitten(s, body, index, x, y, z, yaw, roll) {
         4,
       )
     }
-    if (sleepy) {
-      s.cord(
-        head,
-        black,
-        [
-          [side(0.059), 0.018, 0.282],
-          [side(0.137), -0.018, 0.272],
-          [side(0.192), -0.007, 0.255],
-          [side(0.225), 0.015, 0.221],
-        ],
-        [0.006, 0.017, 0.014, 0.002],
-        7,
-      )
-    } else {
-      const eye = joint(eyes, side(0.141), 0, 0.248)
-      eye.rotation.y = side(0.326)
-      spot(eye, black, [0, 0, 0], [0.109, 0.117, 0.037])
-      spot(eye, coat.iris, [0, -0.003, 0.009], [0.097, 0.105, 0.038])
-      spot(eye, 0x0b0810, [-side(0.005), 0.007, 0.034], [index === 0 ? 0.058 : 0.067, 0.083, 0.029])
-      spot(eye, 0xfffcf5, [-0.021, 0.052, 0.059], [0.027, 0.028, 0.013])
-      spot(eye, cream, [0.032, -0.023, 0.064], [0.011, 0.011, 0.006])
-    }
+    s.cord(
+      lids,
+      black,
+      [
+        [side(0.059), 0.018, 0.282],
+        [side(0.137), -0.018, 0.272],
+        [side(0.192), -0.007, 0.255],
+        [side(0.225), 0.015, 0.221],
+      ],
+      [0.006, 0.017, 0.014, 0.002],
+      7,
+    )
+    const eye = joint(eyes, side(0.141), 0, 0.248)
+    eye.rotation.y = side(0.326)
+    spot(eye, black, [0, 0, 0], [0.109, 0.117, 0.037])
+    s.add(eye, iris, coat.iris, [0, -0.003, 0.009], [0.098, 0.106, 0.038])
+    const pupil = joint(eye, 0, 0, 0.034)
+    pupils.push(pupil)
+    spot(pupil, 0x0b0810, [0, 0, 0], [index === 0 ? 0.058 : 0.067, 0.083, 0.029])
+    spot(eye, 0xfffcf5, [-0.021, 0.052, 0.059], [0.027, 0.028, 0.013])
+    spot(eye, cream, [0.032, -0.023, 0.064], [0.011, 0.011, 0.006])
   }
   spot(head, 0x56202a, [0, -0.063, 0.341], [0.051, 0.041, 0.03])
   spot(head, pink, [0, -0.058, 0.351], [0.048, 0.033, 0.031])
   spot(head, 0xffcfb2, [-0.012, -0.048, 0.378], [0.016, 0.009, 0.006])
   s.bake()
-  return (t, pull) => {
-    const phase = t + index * 1.79
-    const lift = sleepy ? 0.021 : 0.033
-    head.position.y = lift * sin(phase * 2.7) + 0.025 * pull
-    head.rotation.set(
-      (sleepy ? 0.139 : -0.072) + 0.046 * sin(phase * 2.4) - pull * 0.056,
-      yaw + 0.14 * sin(phase * 1.33),
-      roll + 0.095 * cos(phase * 1.71) + 0.087 * pull,
-    )
-    const close = Math.min(1, abs((phase % 4.77) - 1.44) * 10)
-    eyes.scale.y = 0.035 + 0.965 * close
-    for (let i = 0; i < 2; i++) {
-      const u = (phase + i * 0.17) % 3.1
-      ears[i].rotation.z = 0.055 * (i === 0 ? 1 : -1) + 0.32 * sin(u * 24) * Math.exp(-u * 5)
-    }
-  }
+  const animate = animateKitten(index, yaw, roll, {
+    root,
+    head,
+    eyes,
+    pupils,
+    lids,
+    ears,
+    paws,
+    tail,
+    rump,
+    bell,
+    mouth,
+  })
+  return { animate, mitten }
 }
 
 export function kittens(s, body) {
-  const charcoal = kitten(s, body, 0, -4.058, 0.946, 0.234, 0.422, -0.105)
+  const charcoal = kitten(s, body, 0, -4.114, 0.946, 0.234, 0.38, -0.105)
   const marmalade = kitten(s, body, 1, -3.29, 1.014, 0.438, 0.294, 0.164)
-  const tabby = kitten(s, body, 2, -0.283, 0.573, 0.61, 0.166, -0.089)
-  return (t, pull) => {
-    charcoal(t, pull)
-    marmalade(t, pull)
-    tabby(t, pull)
+  const tabby = kitten(s, body, 2, -0.283, 0.573, 0.704, 0.166, -0.089)
+  const crew = [charcoal, marmalade, tabby]
+  return {
+    mittens: crew.map((cat) => cat.mitten),
+    romp(t, dt, cues) {
+      const { delivery } = cues
+      for (let i = 0; i < crew.length; i++)
+        crew[i].animate(t, dt, cues, delivery?.sender === i ? delivery : null)
+    },
   }
 }

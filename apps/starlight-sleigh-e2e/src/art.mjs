@@ -56,6 +56,7 @@ try {
 async function checkStarlight(scenario) {
   const reduced = scenario === 'expire'
   const page = await browser.newPage({
+    locale: 'en-US',
     viewport: { width: 1080, height: 608 },
     offline: true,
     reducedMotion: reduced ? 'reduce' : 'no-preference',
@@ -68,8 +69,22 @@ async function checkStarlight(scenario) {
   })
   await page.goto(pathToFileURL(resolve('Starlight Sleigh.html')).href)
   await page.waitForSelector('#loading', { state: 'hidden' })
-  const boosts = Array.from({ length: 17 }, (_, i) => i * 19)
-  if (scenario === 'expire') boosts[14] += 7
+  if (scenario !== 'crash') {
+    const poses = new Map([
+      [81, 'wink'],
+      [143, 'float'],
+      [156, 'catch'],
+    ])
+    for (let frame = 1; frame <= 156; frame++) {
+      await page.clock.fastForward(frame % 3 === 0 ? 34 : 33)
+      if (!poses.has(frame)) continue
+      assert.equal(await page.locator('#game').getAttribute('data-mode'), 'title')
+      const name = (reduced ? 'reduced-' : '') + 'team-' + poses.get(frame)
+      await page.screenshot({ path: 'test-results/' + name + '.png' })
+    }
+  }
+  const boosts = Array.from({ length: scenario === 'renew' ? 32 : 17 }, (_, i) => i * 19)
+  if (scenario === 'expire') boosts[11] += 11
   if (scenario === 'crash') boosts.splice(6, 11, 99, 119, 139, 149)
   let frame = 0
   const sample = async (target, name, mode = 'run') => {
@@ -83,7 +98,7 @@ async function checkStarlight(scenario) {
     return page.locator('#effects').evaluate((canvas) => {
       const { width, height } = canvas
       const data = canvas.getContext('2d').getImageData(0, 0, width, height).data
-      let pink = 0,
+      let rose = 0,
         gold = 0,
         ruby = 0,
         center = 0
@@ -92,51 +107,103 @@ async function checkStarlight(scenario) {
           const i = (y * width + x) * 4
           if (data[i + 3] < 120 || data[i] < 195) continue
           if (x < width * 0.25) {
-            if (data[i + 1] < 155 && data[i + 2] > 145) {
-              pink++
+            if (data[i + 1] < 168 && data[i + 2] > 90 && Math.abs(data[i + 1] - data[i + 2]) < 39) {
+              rose++
               center += y / height
             }
-          } else if (data[i + 1] < 120 && data[i + 2] > 48) ruby++
-          else if (data[i + 1] < 210 && data[i + 2] < 80) gold++
+          } else if (data[i + 1] < 148 && data[i + 2] > 44 && data[i + 1] - data[i + 2] < 40) ruby++
+          else if (data[i + 1] < 221 && data[i + 2] < 130 && data[i + 1] - data[i + 2] > 67) gold++
         }
       }
-      return { pink, gold, ruby, center: pink ? center / pink : 0 }
+      return { rose, gold, ruby, center: rose ? center / rose : 0 }
     })
   }
   if (scenario === 'crash') {
     const last = await sample(161, 'last-ornament', 'crash')
     assert.ok(last.ruby > 100)
-    const landed = await sample(167, 'landed', 'over')
-    assert.equal(landed.ruby, 0)
+    const fall = await sample(167, 'fall', 'over')
+    assert.equal(fall.ruby, 0)
+    const finish = page.locator('#finish')
+    assert.ok(await finish.isHidden())
+    await sample(179, 'landing', 'over')
+    assert.ok(await finish.isHidden())
+    await sample(195, 'landed', 'over')
+    assert.ok(await finish.isVisible())
+    await page.keyboard.press('Space')
+    await sample(231, 'low-approach')
+    await sample(236, 'snow-impact', 'crash')
+    await sample(247, 'snow-stop', 'over')
+    assert.ok(await finish.isVisible())
     assert.deepEqual(errors, [])
     await page.close()
     return
   }
   const surge = page.locator('#surge')
+  const effect = page.locator('#visitorEffect')
+  await sample(43, 'robot-gift')
   const bell = await sample(58, 'bell')
-  assert.ok(bell.gold > 300 && bell.pink === 0)
+  assert.ok(bell.gold > 300 && bell.rose === 0)
   assert.equal(await page.locator('#score').textContent(), '3')
+  await sample(134, 'robot-repair')
   const ornament = await sample(163, 'ornament')
-  assert.ok(ornament.ruby > 100 && ornament.pink > 150)
+  assert.ok(ornament.ruby > 100 && ornament.rose > 150)
   assert.equal(await page.locator('#score').textContent(), '13')
   assert.ok(await surge.isVisible())
+  assert.ok(await effect.isHidden())
+  const climb = await sample(185, 'surge')
+  assert.equal(await effect.innerText(), 'Candy boost')
+  assert.ok(await effect.isVisible())
   if (reduced) {
     const expired = await sample(310, 'expired')
     assert.ok(await surge.isHidden())
-    assert.equal(expired.pink, 0)
+    assert.equal(expired.rose, 0)
+    await sample(358, 'settled', 'over')
+    assert.ok(await page.locator('#finish').isVisible())
+    assert.ok(await effect.isHidden())
   } else {
-    const climb = await sample(185, 'surge')
     const turn = await sample(193, 'surge-turn')
-    assert.ok(climb.pink > 150 && turn.pink > 150)
+    assert.ok(climb.rose > 150 && turn.rose > 150)
     assert.ok(Math.abs(climb.center - turn.center) > 0.002)
-    const renewed = await sample(299, 'surge-renewed')
-    assert.ok(renewed.ruby > 100 && renewed.pink > 150)
+    await sample(201, 'snowflake')
+    assert.equal(await page.locator('#score').textContent(), '22')
+    await sample(239, 'gingerbread')
+    assert.equal(await page.locator('#score').textContent(), '34')
+    const renewed = await sample(276, 'surge-renewed')
+    assert.ok(renewed.ruby > 100 && renewed.rose > 150)
     assert.equal(await page.locator('#message').textContent(), '6 in a row!')
     assert.ok(
       await surge
         .locator('div')
         .evaluate((bar) => bar.getBoundingClientRect().width > bar.offsetWidth * 0.9),
     )
+    await sample(320, 'robot-ice')
+    await sample(340, 'after-candy')
+    assert.ok(await effect.isHidden())
+    await sample(455, 'coal-throw')
+    assert.equal(await page.locator('#score').textContent(), '79')
+    assert.ok(await effect.isHidden())
+    await sample(482, 'coal')
+    assert.equal(await effect.innerText(), 'Coal slowdown')
+    assert.ok(await effect.isVisible())
+    assert.ok(await surge.isVisible())
+    const meter = () => effect.locator('i').evaluate((bar) => bar.style.transform)
+    const remaining = await meter()
+    await page.keyboard.press('p')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.clock.fastForward(250)
+    await page.setViewportSize({ width: 1080, height: 608 })
+    await page.clock.fastForward(4000)
+    assert.ok(await effect.isHidden())
+    await page.keyboard.press('p')
+    assert.equal(await meter(), remaining)
+    await sample(520, 'coal-passage')
+    assert.notEqual(await meter(), remaining)
+    await sample(556, 'coal-shake')
+    assert.ok(await effect.isVisible())
+    await sample(564, 'coal-recovery')
+    assert.ok(await effect.isVisible())
+    await sample(588, 'after-coal')
+    assert.ok(await effect.isHidden())
   }
   assert.deepEqual(errors, [])
   await page.close()
@@ -144,6 +211,7 @@ async function checkStarlight(scenario) {
 
 async function checkScenery() {
   const page = await browser.newPage({
+    locale: 'en-US',
     viewport: { width: 960, height: 540 },
     offline: true,
     reducedMotion: 'reduce',
@@ -155,12 +223,12 @@ async function checkScenery() {
   await page.clock.install({ time: new Date(2026, 11, 13, 16, 5, 44) })
   await page.clock.pauseAt(new Date(2026, 11, 13, 16, 5, 45))
   await page.addInitScript(() => {
-    Math.random = () => 0.5
+    Math.random = () => 0.62
     let settings
     Object.defineProperty(globalThis, 'STARLIGHT_CONFIG', {
       get: () => settings,
       set: (config) => {
-        settings = { ...config, gravity: 0, flapForce: 0, initialSpeed: 120, maxSpeed: 120 }
+        settings = { ...config, gravity: 0, flapForce: 0, initialSpeed: 120, maxSpeed: 120, gapWidth: 9 }
       },
     })
   })
@@ -188,19 +256,41 @@ async function checkScenery() {
     assert.equal(await page.locator('#game').getAttribute('data-mode'), 'run')
   }
   await advance(2)
-  assert.ok((await sky('zermatt')) > 15)
+  const place = async (city, country) => {
+    assert.equal(await page.locator('#city').textContent(), city)
+    assert.equal(await page.locator('#country').textContent(), country)
+  }
+  const globe = () => page.locator('#globe').evaluate((canvas) => canvas.toDataURL())
+  await place('Cagnes-sur-Mer', 'France')
+  assert.ok((await sky('cagnes')) > 15)
+  const first = await globe()
   await advance(10)
-  assert.ok((await sky('marrakech')) < -15)
-  await advance(30)
-  await sky('kyoto')
+  assert.ok((await sky('zermatt')) > 15)
+  await advance(40)
+  await place('Edinburgh', 'Scotland')
+  assert.notEqual(await globe(), first)
   await page.keyboard.press('p')
+  assert.ok(await page.locator('#atlas').isVisible())
+  assert.equal(await page.locator('#departure').textContent(), 'Edinburgh')
+  assert.equal(await page.locator('#destination').textContent(), 'Québec')
+  const route = () => page.locator('#atlas').evaluate((canvas) => canvas.toDataURL())
   const village = () => page.screenshot({ clip: { x: 0, y: 390, width: 960, height: 150 } })
   const paused = await village()
+  const stops = await route()
   await page.clock.fastForward(2000)
   assert.ok(paused.equals(await village()))
+  assert.equal(await route(), stops)
   await page.keyboard.press('p')
-  await advance(80)
-  assert.ok((await sky('alps-return')) > 15)
+  await advance(70)
+  await place('McMurdo', 'Antarctica')
+  await advance(30)
+  await sky('kyoto')
+  await advance(40)
+  assert.ok((await sky('marrakech')) < -15)
+  await advance(10)
+  await place('Cagnes-sur-Mer', 'France')
+  assert.ok((await sky('riviera-return')) > 15)
+  assert.equal(await globe(), first)
   assert.deepEqual(errors, [])
   await page.close()
 }

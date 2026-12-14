@@ -6,6 +6,7 @@ varying vec3 rest;
 uniform sampler2D fibres;
 uniform float detail;
 uniform float lacquer,pelt;
+uniform vec2 reflection;
 
 vec3 softFinish(vec3 base,vec3 n,vec3 view,float exposureMask){
   vec3 reflected=reflect(-view,n);
@@ -55,6 +56,26 @@ vec3 softFinish(vec3 base,vec3 n,vec3 view,float exposureMask){
   float diffuse=key*exposureMask;
   vec3 cel=base*mix(vec3(.22,.15,.166),vec3(1.18,.927,.688),.43*smoothstep(.14,.203,diffuse)+.57*smoothstep(.45,.562,diffuse));
   result=mix(result,cel,.29*(1.-materialGold));
+  if(lacquer>.5){
+    float x=rest.x+.23*rest.y+.12*reflected.x;
+    float sunline=x+5.6-7.5*fract(reflection.x*.24);
+    float window=exp(-5.*sunline*sunline);
+    float flash=exp(-62.*sunline*sunline);
+    float bevel=smoothstep(.04,.44,n.y);
+    float horizonLine=reflected.y-.24*reflected.x;
+    float glint=exp(-24.*abs(horizonLine-.56));
+    float sky=smoothstep(.06,.21,horizonLine);
+    vec3 gleamTint=vec3(1.,.84,.5);
+    vec3 coolTint=vec3(.31,.63,1.);
+    result*=1.-red*(.23-.13*sky);
+    result+=red*(.036*sky*coolTint+vec3(.12,.008,.001)*window+.087*glint*gleamTint);
+    result+=materialGold*(.21*glint+.18*window+.75*flash)*gleamTint*(.21+bevel);
+    float stone=smoothstep(.006,.17,base.g-base.r)*(1.-smoothstep(.02,.2,base.b-base.g));
+    float fire=reflection.y;
+    result+=stone*(.13*gleamTint*(glint+band)+vec3(.04,.55,.49)*(.04+.36*fire+.17*window));
+    float runner=1.-smoothstep(-1.48,-1.13,rest.y);
+    result+=materialGold*fire*(.11+.69*runner)*gleamTint;
+  }
   if(pelt>2.5){
     vec2 p=rest.xy+vec2(.24,.18)*rest.z;
     vec2 brow=vec2(p.y,p.x*(1.+.7*rest.y)+.018*sin(19.*p.y+5.*p.x));
@@ -93,7 +114,30 @@ vec3 softFinish(vec3 base,vec3 n,vec3 view,float exposureMask){
 const cloth = `
 varying vec3 rest;
 uniform sampler2D fibres;
-uniform float detail;
+uniform float detail,soot;
+float smudge(vec2 uv,vec2 size){
+  vec2 d=uv/size;
+  return 1.-smoothstep(.19,1.,dot(d,d));
+}
+vec3 dustFabric(vec3 color,vec3 base,float wool,float red,float edge){
+  vec2 uv=vec2(rest.x+.16*rest.z,rest.y+.13*rest.x);
+  vec2 grain=texture2D(fibres,uv*.052).rb-.5;
+  vec2 p=uv+.21*grain+.07*(texture2D(fibres,uv*.18).rb-.5);
+  float beard=smudge(p+vec2(.19,.42),vec2(.41,.34));
+  float brim=smudge(p-vec2(.29,.084),vec2(.37,.23));
+  float chin=smudge(p-vec2(.31,-.49),vec2(.21,.17));
+  float coat=smudge(p-vec2(.34,.48),vec2(.45,.31));
+  float smear=max(max(beard,brim),chin)*wool;
+  smear=max(smear,red*max(coat,brim));
+  float cheek=smudge(p+vec2(.29,.155),vec2(.16,.085));
+  smear=max(smear,cheek*smoothstep(.57,.84,base.r)*.72);
+  float speck=texture2D(fibres,uv*.137).b;
+  float powder=clamp(.09+smear*.83+grain.x*.47+speck*.27,0.,1.);
+  float scatter=smoothstep(.705,.855,speck)*max(wool,red);
+  float mask=smoothstep(.22,.91,max(powder,scatter)+soot-.94)*(.62+.38*soot);
+  vec3 ash=vec3(.023,.017,.031)+vec3(.092,.077,.089)*(.6*edge+speck*.32);
+  return mix(color,ash+color*.047,mask*.98);
+}
 vec3 finishFabric(vec3 color,vec3 base,vec3 normal,vec3 view) {
   float wool=smoothstep(.43,.64,base.b)*smoothstep(.59,.72,base.g);
   float red=smoothstep(.32,.54,base.r)*(1.-smoothstep(.018,.074,base.g));
@@ -105,9 +149,14 @@ vec3 finishFabric(vec3 color,vec3 base,vec3 normal,vec3 view) {
   float locks=texture2D(fibres,.515*comb).a-.5;
   float plush=.49*flecks+.36*locks;
   float edge=pow(1.-clamp(dot(normal,view),0.,1.),2.);
-  float loft=(wool*.091+red*.1)*edge;
+  float loft=(wool*.139+red*.12)*edge;
   color+=loft*(base+.055);
+  float back=smoothstep(.26,.86,dot(normal,normalize(vec3(-.84,.58,-.16))));
+  color+=back*(vec3(.28,.39,.61)*wool+vec3(.33,.077,.029)*red);
+  color+=vec3(.034,.009,.006)*red*max(0.,-normal.y);
+  color+=wool*vec3(.009,.022,.053)*(1.-smoothstep(.07,.6,normal.y));
   color*=1.+detail*(red*flecks+wool*plush);
+  if(soot>0.) color=dustFabric(color,base,wool,red,edge);
   return color;
 }
 `
@@ -155,6 +204,8 @@ export function createFinish() {
   fibre.magFilter = T.LinearFilter
   fibre.needsUpdate = true
   const detail = { value: 1 }
+  const soot = { value: 0 }
+  const reflection = { value: new T.Vector2() }
   function bind(shader) {
     shader.uniforms.fibres = { value: fibre }
     shader.uniforms.detail = detail
@@ -166,6 +217,7 @@ export function createFinish() {
       bind(shader)
       shader.uniforms.lacquer = { value: lacquer }
       shader.uniforms.pelt = { value: pelt }
+      shader.uniforms.reflection = reflection
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <shadowmap_pars_fragment>',
@@ -181,6 +233,7 @@ export function createFinish() {
   const fabric = new T.MeshPhongMaterial({ vertexColors: true, specular: 0x241e20, shininess: 25 })
   fabric.onBeforeCompile = (shader) => {
     bind(shader)
+    shader.uniforms.soot = soot
     shader.fragmentShader =
       cloth +
       shader.fragmentShader.replace(
@@ -195,6 +248,8 @@ export function createFinish() {
     face: make(0, 2),
     kitten: make(0, 3),
     fabric,
+    soot,
+    reflection,
     detail,
   }
 }

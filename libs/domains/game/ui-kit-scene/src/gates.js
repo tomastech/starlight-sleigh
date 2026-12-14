@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { CONFIG } from '@sleigh/util'
+import { christmasStar, gingerbread, snowflake } from './collectibles.js'
 
 const pi = Math.PI
 const tau = 2 * pi
@@ -60,11 +61,23 @@ function chimney(add) {
   trim(1.31, 0.264, 0xba2039, -0.343)
   trim(1.337, 0.046, shine, -0.425)
   trim(1.337, 0.046, gold, -0.258)
-  add(new RoundedBoxGeometry(1.34, 0.209, 1.26, 2, 0.098), snow, 0, -0.1045)
+  add(new THREE.BoxGeometry(1.23, 0.085, 1.165), 0x341320, 0, -0.181)
+}
+
+function snowRim(add) {
+  for (const sign of [-1, 1]) {
+    add(new RoundedBoxGeometry(1.34, 0.209, 0.254, 2, 0.097), snow, 0, -0.1045, sign * 0.503)
+    add(new RoundedBoxGeometry(0.237, 0.209, 0.996, 2, 0.092), snow, sign * 0.549, -0.1045)
+    add(new THREE.BoxGeometry(0.88, 0.08, 0.065), gold, 0, -0.111, sign * 0.37)
+    add(new THREE.BoxGeometry(0.071, 0.08, 0.767), gold, sign * 0.426, -0.111)
+  }
   for (let i = 0; i < 10; i++) {
     const r = 0.083 + 0.023 * Math.sin(i * 3.8)
     add(globe(0.094, r, 0.083), snow, (i - 4.5) * 0.124, -0.13 - r * 0.34, 0.563)
   }
+}
+
+function garland(add) {
   for (let i = 0; i <= 16; i++) {
     const x = (i - 8) * 0.067
     const y = -0.61 - Math.sin((i * pi) / 8) ** 2 * 0.18
@@ -280,7 +293,9 @@ function sprite(kind) {
     const colors =
       kind === 'ring'
         ? ['#fff0', '#fff0', '#effbff09', '#eef8ff50', '#fff0']
-        : ['#fefbdc', '#ffe56ba0', '#ffb52236', '#ffaf1300']
+        : kind === 'aura'
+          ? ['#fff', '#ffffffa0', '#ffffff36', '#fff0']
+          : ['#fefbdc', '#ffe56ba0', '#ffb52236', '#ffaf1300']
     colors.forEach((color, i) => {
       gradient.addColorStop(i / (colors.length - 1), color)
     })
@@ -309,6 +324,72 @@ export function pickupHeight(gate, time) {
   return gate.itemY + Math.sin(time * 3 + gate.index) * 0.1
 }
 
+const quiet = { shift: 0, lift: 0, rock: 0, swing: 0, flare: 0, vent: 0 }
+
+export function gateResponse(gate, { impact, age, reduce, scale }) {
+  if (reduce || !impact?.gate || age >= 1.6) return quiet
+  const struck = gate === impact.gate
+  const distance = Math.abs(gate.index - impact.gate.index)
+  const t = age - 0.16 * distance
+  if (distance > 1 || t < 0) return quiet
+  const strike = struck ? scale * Math.sin(t * 22) * Math.exp(-6 * t) : 0
+  const edge = struck ? (gate.x - impact.x) / 0.67 : 0
+  const lower = impact.side < 0
+  return {
+    shift: lower ? strike * (0.23 + 0.08 * edge) : 0,
+    lift: lower ? 0 : strike * 0.32,
+    rock: lower ? 0 : strike * (0.23 - 0.12 * edge),
+    swing: Math.sin(t * 16) * Math.exp(-3.7 * t) * (struck ? 1 : 0.32),
+    flare: Math.exp(-5.4 * t) * (struck ? 1 : 0.36),
+    vent: struck && lower && t < 0.94 ? t : 0,
+  }
+}
+
+function chimneyPlume(mist, t, x, y, scale) {
+  for (let i = 0; i < 4; i++) {
+    const age = (t - 0.055 * i) / 0.77
+    if (age <= 0 || age >= 1) continue
+    const rise = 1 - (1 - age) ** 3
+    const diameter = 0.4 + 1.86 * rise
+    mist(
+      x + (0.34 * rise + 0.16 * Math.sin(i * 4 + age * 8)) * scale,
+      y + (1.87 - 0.22 * i) * rise,
+      -0.38,
+      diameter * scale,
+      diameter * 0.43 * (1 - age * age),
+      1,
+      0.26 * Math.sin(i * 2 + age * 6),
+    )
+  }
+}
+
+function welcome(aura, star, mist, t, x, y, scale, reduce) {
+  const pulse = Math.sin(pi * Math.max(0, Math.min(1, (t + 0.069) / 0.386)))
+  const size = pulse * Math.sqrt(scale)
+  aura(x, y + 0.076, 0.685 * scale, 2.26 * size, size * (reduce ? 0.54 : 1.39), 1)
+  if (reduce || t < 0) return 0
+  for (let i = 0; i < 3; i++) {
+    const u = (t + 0.041 - i * 0.047) / 0.365
+    if (u <= 0 || u >= 1) continue
+    const lift = 1 - (1 - u) ** 2
+    const angle = u * tau + i * 2.1
+    const r = (0.32 + lift * 0.46) * scale
+    const h = y + lift * 0.87 * Math.sqrt(scale)
+    const shine = 0.57 * Math.sin(pi * u) * Math.sqrt(scale)
+    mist(x, h, 0, 3.75 * r, shine * 0.87, 1, 0.136 * Math.sin(angle))
+    star(
+      x + r * Math.cos(angle),
+      h + 0.14 * Math.sin(angle),
+      r * Math.sin(angle),
+      shine,
+      shine,
+      1,
+      angle,
+    )
+  }
+  return Math.sin(t * 31) * Math.exp(-9 * t)
+}
+
 export function createGates(scene) {
   const group = new THREE.Group()
   group.visible = false
@@ -321,11 +402,12 @@ export function createGates(scene) {
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
     group.add(mesh)
     batches.push(mesh)
-    return (x, y, z, width, height, depth, roll = 0, yaw = 0, pitch = 0) => {
+    return (x, y, z, width, height, depth, roll = 0, yaw = 0, pitch = 0, tint) => {
       model.position.set(x, y, z)
       model.scale.set(width, height, depth)
       model.rotation.set(pitch, yaw, roll)
       model.updateMatrix()
+      if (tint) mesh.setColorAt(mesh.count, tint)
       mesh.setMatrixAt(mesh.count++, model.matrix)
     }
   }
@@ -339,13 +421,36 @@ export function createGates(scene) {
   const candy = arch()
   const cane = pool(candy.geometry, candy.material)
   const lower = pool(sculpture(chimney), matte)
+  const rim = pool(sculpture(snowRim), matte)
+  const wreath = pool(sculpture(garland).translate(0, 0.61, 0), matte)
   const upper = pool(sculpture(iceCap), matte)
-  const jingle = pool(sculpture(bell), enamel)
-  const ruby = pool(sculpture(bauble), enamel)
+  const polished = new THREE.MeshPhongMaterial({
+    vertexColors: true,
+    specular: 0xeaded3,
+    shininess: 53,
+    fog: false,
+  })
+  function collectible(make, material, color, glintX, glintY, sparkle = 1) {
+    return {
+      place: pool(sculpture(make), material),
+      light: new THREE.Color(color),
+      glintX,
+      glintY,
+      sparkle,
+    }
+  }
+  const pickups = {
+    bell: collectible(bell, enamel, 0xffdd59, -0.18, 0.17),
+    ornament: collectible(bauble, enamel, 0xff5066, -0.18, 0.17),
+    snowflake: collectible(snowflake, polished, 0x3bdeff, 0, 0.36, 0.75),
+    gingerbread: collectible(gingerbread, matte, 0xff9134, -0.315, 0.14, 0.57),
+    star: collectible(christmasStar, polished, 0xffcd39, -0.32, 0.105, 0.7),
+  }
   const plane = new THREE.PlaneGeometry()
-  const aura = pool(plane, sprite('aura'))
-  const star = pool(plane, sprite('star'), 35)
-  const mist = pool(plane, sprite('ring'), 21)
+  const glow = pool(plane, sprite('aura'), 8)
+  const aura = (x, y, z, w, h, d, light = pickups.bell.light) => glow(x, y, z, w, h, d, 0, 0, 0, light)
+  const star = pool(plane, sprite('star'), 38)
+  const mist = pool(plane, sprite('ring'), 25)
   function update(t, _dt, state) {
     group.visible = state.visible
     if (!group.visible) return
@@ -358,10 +463,26 @@ export function createGates(scene) {
       const top = gate.y + gate.half
       const beat = t * 3.2 + gate.index * 1.39
       if (x > limit || x + scale * CONFIG.gateSpacing < -limit) continue
-      cane(x, top + 0.68, 0, scale, 1, scale)
+      const { shift, lift, rock, swing, flare, vent } = gateResponse(gate, state)
+      const iceY = top + lift
+      cane(x, iceY + 0.68, 0, scale, 1, scale)
       if (x < -limit) continue
-      lower(x, bottom, 0, scale, 1, scale)
-      upper(x, top, 0, scale, 1, scale)
+      const iceX = x + 0.68 * Math.sin(rock)
+      upper(iceX, iceY + 0.68 * (1 - Math.cos(rock)), 0, scale, 1, scale, rock)
+      const flueX = x + shift,
+        flueY = bottom - shift
+      const lean = -shift / 11
+      lower(flueX, flueY, 0, scale, 1 + lean, scale, lean)
+      const delivery = state.delivery
+      const bounce =
+        delivery?.gate === gate && delivery.arrival > -0.069
+          ? welcome(aura, star, mist, delivery.arrival, x, bottom, scale, state.reduce)
+          : 0
+      const widthRim = scale * (1 + 0.16 * bounce)
+      rim(flueX, flueY - bounce * 0.075, 0, widthRim, 1 + lean - bounce * 0.29, widthRim, lean)
+      const flutter = (0.19 * swing + 0.48 * bounce) * scale
+      wreath(flueX + 0.61 * lean, flueY - 0.61 * (1 + lean), 0, scale, 1, scale, lean + flutter)
+      if (vent) chimneyPlume(mist, vent, flueX, flueY, scale)
       const wake =
         Math.max(0, 1 - Math.abs(gate.x + 0.55) / 2.8) * Math.max(0, 1 - Math.abs(bottom - heroY) / 4.5)
       for (let i = 0; i < 3; i++) {
@@ -369,8 +490,8 @@ export function createGates(scene) {
         const size = (0.3 + 0.82 * p) * Math.sin(pi * p)
         const swirl = p * (0.1 + 0.21 * Math.sin(beat + p * 3) + wake * 1.28)
         mist(
-          x + scale * swirl,
-          bottom + p * (1.29 + 0.48 * wake),
+          flueX + scale * swirl,
+          flueY + p * (1.29 + 0.48 * wake),
           -0.42,
           size * scale,
           size * 0.5,
@@ -379,24 +500,51 @@ export function createGates(scene) {
         )
       }
       for (let i = -1; i <= 1; i += 2) {
-        const glimmer = 0.105 + 0.11 * Math.sin(beat + i * 1.6) ** 2
-        star(x + i * 0.35 * scale, bottom - 0.817, 0.67 * scale, glimmer, glimmer, 1)
-        star(x + i * 0.29 * scale, top + 0.29, 0.6 * scale, glimmer, glimmer, 1)
+        const glimmer = 0.105 + 0.11 * Math.sin(beat + i * 1.6) ** 2 + 0.54 * flare
+        star(
+          flueX + i * 0.35 * scale + flutter * 0.21,
+          flueY - 0.817 + i * 0.35 * scale * flutter,
+          0.67 * scale,
+          glimmer,
+          glimmer,
+          1,
+          flutter,
+        )
+        star(
+          iceX + i * 0.29 * scale - rock * 0.29,
+          iceY + 0.29 + i * 0.29 * scale * rock,
+          0.6 * scale,
+          glimmer,
+          glimmer,
+          1,
+          rock,
+        )
       }
       if (gate.taken) continue
-      const y = pickupHeight(gate, time)
-      const sway = 0.21 * Math.sin(beat)
+      const recoil = 0.92 * swing
+      const px = x + 0.41 * scale * Math.sin(recoil)
+      const y = pickupHeight(gate, time) + 0.41 * (1 - Math.cos(recoil))
+      const { place, light, glintX, glintY, sparkle } = pickups[gate.pickup] || pickups.bell
+      const phase = state.reduce ? 0 : beat
+      const roll = gate.pickup === 'snowflake' ? phase * 0.32 : 0.21 * Math.sin(phase)
+      const sway = roll + recoil
       const width = 0.91 + 0.09 * scale
-      const pickup = gate.ornament ? ruby : jingle
-      pickup(x, y, 0, width, width, width, sway, 0.45 * Math.sin(beat * 0.74), 0.12)
-      const size = (1.81 + Math.cos(beat) * 0.17 + (surge ? 0.42 : 0)) * width
-      aura(x, y, -0.42, size, size, 1)
-      const flash = (0.27 + 0.34 * Math.sin(beat * 0.94) ** 6) * width
-      star(x - 0.18 * width, y + 0.17 * width, 0.38, flash, flash, 1, sway)
+      const squash = gate.pickup === 'gingerbread' ? 0.052 * Math.sin(phase * 2) : 0
+      const yaw = (gate.pickup === 'gingerbread' ? 0.26 : 0.45) * Math.sin(phase * 0.74)
+      place(px, y, 0, width * (1 - squash), width * (1 + squash), width, sway, yaw, 0.12)
+      const size = (1.81 + Math.cos(phase) * 0.17 + (surge ? 0.42 : 0) + flare) * width
+      aura(px, y, -0.42, size, size, 1, light)
+      const flash = (0.27 + 0.34 * Math.sin(phase * 0.94) ** 6) * width * sparkle
+      const dx = glintX * Math.cos(sway) - glintY * Math.sin(sway)
+      const dy = glintX * Math.sin(sway) + glintY * Math.cos(sway)
+      star(px + dx * width * Math.cos(yaw), y + dy * width, 0.38, flash, flash, 1, sway)
     }
     for (const entry of batches) {
       entry.visible = entry.count > 0
-      if (entry.visible) entry.instanceMatrix.needsUpdate = true
+      if (entry.visible) {
+        entry.instanceMatrix.needsUpdate = true
+        if (entry.instanceColor) entry.instanceColor.needsUpdate = true
+      }
     }
   }
   return { update }

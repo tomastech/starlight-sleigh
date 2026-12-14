@@ -17,8 +17,9 @@ export async function playFriends(browser, host, { fly, season, shot }) {
   const requests = []
   const errors = []
   const ci = process.env.CI === 'true'
-  async function pilot(width, height) {
+  async function pilot(width, height, locale) {
     const page = await browser.newPage({
+      locale,
       viewport: { width, height },
       deviceScaleFactor: ci ? 0.5 : 1,
       hasTouch: true,
@@ -37,13 +38,14 @@ export async function playFriends(browser, host, { fly, season, shot }) {
     })
     return page
   }
-  const creator = await pilot(390, 844)
-  const guest = await pilot(960, 600)
+  const creator = await pilot(390, 844, 'fr-FR')
+  const guest = await pilot(960, 600, 'en-FR')
   try {
-    await creator.goto(host + '?source=fixture')
+    await creator.goto(host + 'index.html?source=fixture')
     await creator.waitForSelector('#loading', { state: 'hidden' })
     await creator.tap('#leaders')
     await creator.tap('#friendsTab')
+    assert.equal(await creator.textContent('#enterBoard'), 'Créer un classement')
     await creator.fill('#friendName', 'Bad Name')
     await creator.press('#friendName', 'Enter')
     assert.equal(requests.length, 0)

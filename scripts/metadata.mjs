@@ -1,4 +1,42 @@
 const site = 'https://tomastech.github.io/starlight-sleigh/'
+export const manifest = {
+  id: new URL(site).pathname,
+  name: 'Starlight Sleigh',
+  short_name: 'Starlight',
+  description:
+    'Fly Santa and three kittens through candy arches at 20 stops around the world. Collect bells, deliver presents and chase your best score, even offline.',
+  lang: 'en',
+  dir: 'ltr',
+  categories: ['games', 'entertainment'],
+  start_url: './',
+  scope: './',
+  display: 'standalone',
+  orientation: 'any',
+  theme_color: '#0a0f29',
+  background_color: '#0a0f29',
+  prefer_related_applications: false,
+  icons: [
+    { src: 'sleigh-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: 'sleigh-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: 'sleigh-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+  screenshots: [
+    {
+      src: 'sleigh-wide.jpg',
+      type: 'image/jpeg',
+      sizes: '1280x720',
+      form_factor: 'wide',
+      label: 'Santa and the kittens set off over the rooftops under the northern lights.',
+    },
+    {
+      src: 'sleigh-tall.jpg',
+      type: 'image/jpeg',
+      sizes: '780x1688',
+      form_factor: 'narrow',
+      label: 'Flying through a candy arch past a Christmas robot and penguin in Cagnes-sur-Mer.',
+    },
+  ],
+}
 const image = site + 'starlight-sleigh-card.jpg'
 const video = site + 'Starlight-Sleigh.mp4'
 const alt = 'A reindeer pulls Santa and three kittens over a snowy village beneath the northern lights.'
@@ -68,8 +106,21 @@ export function metadata(page, friends = false) {
   return [
     `<title>${title}</title>`,
     `<link rel="canonical" href="${url}">`,
-    '<link rel="icon" type="image/png" sizes="192x192" href="starlight-sleigh-icon.png">',
-    '<link rel="apple-touch-icon" sizes="192x192" href="starlight-sleigh-icon.png">',
+    ...(page === 'game'
+      ? [
+          '<link rel="manifest" href="manifest.webmanifest">',
+          '<link rel="icon" type="image/png" sizes="192x192" href="sleigh-192.png">',
+          '<link rel="apple-touch-icon" sizes="180x180" href="sleigh-apple.png">',
+          `<meta name="application-name" content="${manifest.name}">`,
+          `<meta name="apple-mobile-web-app-title" content="${manifest.short_name}">`,
+          '<meta name="mobile-web-app-capable" content="yes">',
+          '<meta name="apple-mobile-web-app-capable" content="yes">',
+          '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
+        ]
+      : [
+          '<link rel="icon" type="image/png" sizes="192x192" href="starlight-sleigh-icon.png">',
+          '<link rel="apple-touch-icon" sizes="192x192" href="starlight-sleigh-icon.png">',
+        ]),
     ...Object.entries(tags).map(([key, value]) => {
       const field = key.startsWith('og:') ? 'property' : 'name'
       const text = String(value)

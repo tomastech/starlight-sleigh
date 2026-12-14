@@ -108,6 +108,23 @@ test('rivals progress with the season and cannot regress after a reload or clock
   )
 })
 
+test('expanded local targets preserve previous bests and never submit a player score', async () => {
+  const store = memory()
+  const old = { name: 'Star Pilot', best: 159, rivals: [142, 107, 78, 57, 45, 33, 24, 14, 7] }
+  store.setItem('sleigh.season.2026', JSON.stringify(old))
+  const submissions = []
+  const season = createSeason(store, december, { submit: (row) => submissions.push(row) })
+  const [first, second, third] = season.board(true)
+  assert.ok(first.score > 225 && first.score < 240)
+  assert.ok(second.score > old.best)
+  assert.deepEqual([third.me, third.name, third.score], [true, old.name, old.best])
+  const saved = JSON.parse(store.getItem('sleigh.season.2026'))
+  assert.equal(saved.best, old.best)
+  assert.ok(saved.rivals.every((n, i) => n >= old.rivals[i]))
+  await Promise.resolve()
+  assert.deepEqual(submissions, [])
+})
+
 test('one local player wins ties and only valid personal bests persist', () => {
   const store = memory()
   const season = createSeason(store, december)

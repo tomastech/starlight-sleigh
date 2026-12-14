@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { tunnel } from './turbo.js'
 
 const vertexShader = `
 varying vec2 coord;
@@ -47,6 +48,7 @@ float getDepth(vec2 at){
 float noise(vec2 p){
   return fract(52.982*((fract(dot(p,vec2(.06711056,.00583715))))));
 }
+${tunnel}
 float obscurance(float z,vec2 slope, float rotation){
   vec2 dir=vec2(cos(rotation),sin(rotation));
   float sum=0.;
@@ -65,7 +67,7 @@ float obscurance(float z,vec2 slope, float rotation){
   return sum/12.;
 }
 float stroke(float z){
-  float thickness=clamp(.0025/pixel.y,1.3,4.)*mix(.48,1.,idle);
+  float thickness=clamp(min(.0025/pixel.y,.0021/pixel.x),1.2,4.)*mix(.48,1.,idle);
   float ink=0.;
   float edge=0.;
   vec2 dir=vec2(1.,0.);
@@ -86,6 +88,7 @@ void main(){
   vec2 dd=vec2(dFdx(z),dFdy(z));
   float n=noise(gl_FragCoord.xy);
   vec3 c=texture2D(frame,coord).rgb;
+  if(turbo>0. && z>21.5) c=zoomTrail(c,n);
   if(z>17.9 && z<21.43 && idle>.03 && quality>.5){
     float ao=obscurance(z,clamp(dd,vec2(-.037),vec2(.037)),n*6.2831);
     c*=1.-vec3(.69,.85,.77)*ao*idle;
@@ -120,11 +123,12 @@ void main(){
   float blue=smoothstep(.009,.17,y.b-y.g);
   y=mix(y,vec3(y.r*.91+y.b*.094,y.b*.834,y.b*.84),outside*blue*.92*night);
   if(dawn<.97) y=mix(y,vec3(.059,.046,.054),stroke(z)*night);
+  if(turbo>0.) y=winterTunnel(y,focus);
   y+=.033*(n-.5)+.011*(noise(gl_FragCoord.xy+floor(time*11.))-.5);
   gl_FragColor=vec4(y,1.);
 }`
 
-export function createCinema(renderer, camera) {
+export function createCinema(renderer, camera, field) {
   const film = new T.WebGLRenderTarget(1, 1, {
     colorSpace: T.SRGBColorSpace,
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
@@ -148,6 +152,9 @@ export function createCinema(renderer, camera) {
   const highlights = pass(glow, { frame, pixel })
   const diffusion = pass(blur, { source: { value: null }, offset: { value: new T.Vector2() } })
   const tint = pass(grade, {
+    randomField: { value: field },
+    turbo: { value: 0 },
+    horizon: { value: 0.5 },
     frame,
     pixel,
     clipRange: { value: new T.Vector2(camera.near, camera.far) },
@@ -172,7 +179,7 @@ export function createCinema(renderer, camera) {
     diffusion.uniforms.offset.value.set(x / a.width, y / a.height)
     paint(diffusion, to)
   }
-  return (world, t, idle, dawn, dpr) => {
+  return (world, t, idle, dawn, dpr, turbo = 0, horizon = 0.5) => {
     renderer.getDrawingBufferSize(size)
     if (size.x !== film.width || size.y !== film.height) {
       film.setSize(size.x, size.y)
@@ -186,6 +193,8 @@ export function createCinema(renderer, camera) {
     bloomPass(a.texture, b, 1.15, 0)
     bloomPass(b.texture, a, 0, 1.15)
     tint.uniforms.time.value = t
+    tint.uniforms.turbo.value = turbo
+    tint.uniforms.horizon.value = horizon
     tint.uniforms.idle.value = idle
     tint.uniforms.dawn.value = dawn
     tint.uniforms.quality.value = dpr > 0.78 ? 1 : 0

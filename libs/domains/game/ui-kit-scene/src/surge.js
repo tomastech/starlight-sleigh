@@ -1,8 +1,9 @@
 import { mix, smooth } from '@sleigh/util-math'
 
-const colors = ['#ff4bb6', '#ffc43e', '#38efff']
-const widths = [0.155, 0.054, 0.016]
-const opacity = [0.19, 0.94, 0.78]
+const colors = ['#ec7977', '#ffcc63', '#80d8ba']
+const glints = ['#ffd4af', '#fff4bd', '#e0fff3']
+const widths = [0.155, 0.041, 0.009]
+const opacity = [0.115, 0.92, 0.71]
 const steps = 48
 
 function wind(p, dot, glitter, t, w, h, power, pulse) {
@@ -18,7 +19,7 @@ function wind(p, dot, glitter, t, w, h, power, pulse) {
     const width = ((0.55 + speed * 1.35) * scale) / 680
     const alpha = power * (0.23 + speed * 0.26) * Math.sin(Math.PI * u)
     p.globalAlpha = alpha
-    p.fillStyle = i % 3 ? '#fffbd6' : colors[i % 5 ? 2 : 0]
+    p.fillStyle = i % 3 ? '#ffebbc' : colors[i % 5 ? 2 : 0]
     p.beginPath()
     p.moveTo(x, y - width)
     p.lineTo(x + length, y - (side * 0.08 * h * length) / (w + length))
@@ -55,14 +56,15 @@ export function createSurge(p, dot, glitter) {
     const spread = size * (reduce ? 0.16 : 0.32 + pulse * 0.19)
     p.save()
     for (let band = 0; band < 3; band++) {
-      const paint = p.createLinearGradient(x - length, 0, x, 0)
-      paint.addColorStop(0, colors[band] + '00')
-      paint.addColorStop(0.52, colors[band] + 'da')
-      paint.addColorStop(0.91, colors[band])
-      paint.addColorStop(1, '#fffde0')
-      p.fillStyle = paint
       for (let layer = 0; layer < 3; layer++) {
-        p.globalCompositeOperation = layer === 1 ? 'source-over' : 'lighter'
+        const tint = layer === 2 ? glints[band] : colors[band]
+        const paint = p.createLinearGradient(x - length, 0, x, 0)
+        paint.addColorStop(0, tint + '00')
+        paint.addColorStop(0.46, tint + 'd0')
+        paint.addColorStop(0.78, tint)
+        paint.addColorStop(1, '#ffebae')
+        p.fillStyle = paint
+        p.globalCompositeOperation = layer === 0 ? 'lighter' : 'source-over'
         p.globalAlpha = power * opacity[layer]
         p.beginPath()
         for (let j = 0; j <= steps; j++) {
@@ -80,6 +82,7 @@ export function createSurge(p, dot, glitter) {
         p.fill()
       }
     }
+    p.globalCompositeOperation = 'lighter'
     if (!reduce) wind(p, dot, glitter, t, w, h, power, pulse)
     for (const f of glitter) {
       const a = reduce ? f.x : (f.x + t * (1.35 + f.s * 1.2)) % 1
@@ -87,11 +90,11 @@ export function createSurge(p, dot, glitter) {
       const j = Math.floor(a * steps)
       const v = mix(path[j], path[j + 1], a * steps - j) + f.y * spread * (0.45 + a * 4)
       const shine = 0.68 + 0.32 * Math.cos(phase * 2 + f.phase)
-      const r = (f.s > 0.9 ? 0.34 : 0.105) * size * shine
-      dot(u, v, r, power * (1 - a) * shine * 1.8, f.s > 0.9 ? 3 : 4 + Math.floor(f.s * 3))
+      const r = (f.s > 0.9 ? 0.26 : 0.093) * size * shine
+      dot(u, v, r, power * (1 - a) * shine * 1.48, f.s > 0.9 ? 3 : f.s > 0.6 ? 1 : f.s > 0.3 ? 5 : 4)
     }
-    dot(x, y, size * (0.91 + pulse), power * 0.84, 5)
-    dot(x, y, size * (0.44 + pulse * 0.42), power, 3)
+    dot(x, y, size * (0.66 + pulse * 0.36), power * 0.55, 1)
+    dot(x, y, size * (0.32 + pulse * 0.18), power, 3)
     p.restore()
   }
 }

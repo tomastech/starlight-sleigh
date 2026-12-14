@@ -1,10 +1,8 @@
 import * as T from 'three'
 import { seeded } from './sky.js'
 
-const bank = `
+export const volumeNoise = `
 uniform sampler2D randomField;
-uniform float seed;
-varying vec2 coord;
 float n3(vec3 p){
   vec3 cell=floor(p);
   vec3 f=fract(p);
@@ -13,6 +11,12 @@ float n3(vec3 p){
   vec2 v=texture2D(randomField,(uv+.5)/256.).rg;
   return mix(v.r,v.g,f.z);
 }
+`
+
+const bank = `
+${volumeNoise}
+uniform float seed;
+varying vec2 coord;
 float shape(vec3 p){
   float form=length((p-vec3(-.2,.08,0.))*vec3(.87,1.,1.))-.54;
   form=min(form,length((p-vec3(.43,-.04,.15))*vec3(1.,1.03,1.))-.40);
@@ -54,15 +58,24 @@ void main(){
   gl_FragColor=vec4(l,alpha*edge,smoothstep(-.65,.5,st.y),1.);
 }`
 
-function clouds(renderer) {
+export function noiseField() {
   const rand = seeded(700)
   const data = new Uint8Array(256 * 256 * 2)
   for (let i = 0; i < 65536; i++) data[i * 2] = Math.floor(rand() * 256)
-  for (let i = 0; i < 65536; i++) data[2 * i + 1] = data[2 * ((i + 37 + 256 * 53) % 65536)]
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 256; x++) {
+      const neighbor = ((y + 53) % 256) * 256 + ((x + 37) % 256)
+      data[2 * (y * 256 + x) + 1] = data[2 * neighbor]
+    }
+  }
   const map = new T.DataTexture(data, 256, 256, T.RGFormat)
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.magFilter = map.minFilter = T.LinearFilter
   map.needsUpdate = true
+  return map
+}
+
+function clouds(renderer, map) {
   const scene = new T.Scene()
   const camera = new T.Camera()
   const base = new T.ShaderMaterial({
@@ -90,12 +103,11 @@ function clouds(renderer) {
   renderer.setRenderTarget(null)
   base.dispose()
   geometry.dispose()
-  map.dispose()
   return textures
 }
 
-export function createClouds(renderer, scene, camera) {
-  const textures = clouds(renderer)
+export function createClouds(renderer, scene, camera, field) {
+  const textures = clouds(renderer, field)
   const geometry = new T.PlaneGeometry(1, 1)
   const current = { value: 0 },
     dawn = { value: 0 },

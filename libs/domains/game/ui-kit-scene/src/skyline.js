@@ -1,3 +1,6 @@
+import { cagnes, edinburgh, obeliai, zurich } from './skyline-europe.js'
+import { newYork, shanghai, melbourne, mexicoCity } from './skyline-cities.js'
+
 const snow = 0xecf5ff
 const slate = 0x304568
 const copper = 0xb1443c
@@ -98,4 +101,17 @@ function palms(b) {
   }
 }
 
-export const skyline = { city, lighthouse, pagoda, palms }
+export const skyline = {
+  city,
+  lighthouse,
+  pagoda,
+  palms,
+  cagnes,
+  edinburgh,
+  obeliai,
+  zurich,
+  newYork,
+  shanghai,
+  melbourne,
+  mexicoCity,
+}

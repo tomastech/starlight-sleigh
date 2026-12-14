@@ -13,12 +13,12 @@ export function calendar(now, config = CONFIG) {
 }
 
 const field = [
-  { name: 'Holly Frost', early: 85, late: 142 },
-  { name: 'Peppermint Pip', early: 68, late: 107 },
-  { name: 'Jingle Finn', early: 39, late: 78 },
-  { name: 'Merry Maple', early: 31, late: 57 },
-  { name: 'Snowdrop', early: 25, late: 45 },
-  { name: 'Toffee Boots', early: 16, late: 33 },
+  { name: 'Holly Frost', early: 142, late: 232 },
+  { name: 'Peppermint Pip', early: 101, late: 171 },
+  { name: 'Jingle Finn', early: 61, late: 119 },
+  { name: 'Merry Maple', early: 44, late: 78 },
+  { name: 'Snowdrop', early: 30, late: 56 },
+  { name: 'Toffee Boots', early: 18, late: 36 },
   { name: 'Bramble', early: 11, late: 24 },
   { name: 'Cocoa Bean', early: 6, late: 14 },
   { name: 'Mittens', early: 1, late: 7 },

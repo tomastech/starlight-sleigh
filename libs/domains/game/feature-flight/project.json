@@ -4,6 +4,9 @@
   "sourceRoot": "libs/domains/game/feature-flight/src",
   "tags": ["scope:game", "type:feature"],
   "targets": {
+    "test": {
+      "command": "node --test libs/domains/game/feature-flight/src/*.test.js"
+    },
     "audio": {
       "command": "node libs/domains/game/feature-flight/src/audio.mjs"
     },

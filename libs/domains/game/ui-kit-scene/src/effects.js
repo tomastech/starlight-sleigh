@@ -1,6 +1,8 @@
 import { seeded } from './sky.js'
 import { drawPickup } from './pickups.js'
+import { drawLanding } from './landing.js'
 import { createSurge } from './surge.js'
+import { flurry } from './turbo.js'
 import { clamp, smooth } from '@sleigh/util-math'
 
 function brush(color, flare = false) {
@@ -32,15 +34,15 @@ export function createEffects(canvas) {
   const p = canvas.getContext('2d')
   const rand = seeded(83)
   const brushes = [
-    '#ffab32',
-    '#ffd349',
-    '#ffe473',
-    '#fff6cb',
-    '#ff617e',
-    '#79ffec',
-    '#b790ff',
+    '#f5a640',
+    '#ffd078',
+    '#ffe394',
+    '#fff1c6',
+    '#e9645d',
+    '#8edcc6',
+    '#bdb0df',
     '#fbfdff',
-    '#97caff',
+    '#a3c7e9',
   ].map((col, i) => brush(col, i === 2 || i === 3))
   const flakes = Array.from({ length: 390 }, (_, i) => ({
     x: rand(),
@@ -54,7 +56,17 @@ export function createEffects(canvas) {
     s: rand(),
     phase: rand() * Math.PI * 2,
   }))
-  const pool = Array.from({ length: 830 }, () => ({ life: 0 }))
+  const pool = Array.from({ length: 830 }, () => ({
+    life: 0,
+    x: 0,
+    y: 0,
+    dx: 0,
+    dy: 0,
+    max: 0,
+    size: 0,
+    color: 0,
+    type: '',
+  }))
   const pickups = []
   const surge = createSurge(p, dot, glitter)
   const strands = new Float32Array(49)
@@ -77,8 +89,8 @@ export function createEffects(canvas) {
     p.globalAlpha = Math.min(alpha, 1)
     p.drawImage(brushes[color], x - size * 0.5, y - size * 0.5, size, size)
   }
-  function collect(x, y, ornament, points) {
-    pickups.push({ x: x / w, y: y / h, ornament, points, age: 0, phase: rand() * Math.PI * 2 })
+  function collect(x, y, pickup, points, drift = 0) {
+    pickups.push({ x: x / w, y: y / h, pickup, points, drift, age: 0, phase: rand() * Math.PI * 2 })
   }
   function burst(x, y, n, type) {
     const c = (rand() * 6) | 0
@@ -87,35 +99,31 @@ export function createEffects(canvas) {
       const theta = Math.PI * 2 * rand(),
         r = (rand() * 0.78 + 0.22) * h
       const fire = type === 'fire',
-        snow = type === 'snow',
         paper = type === 'paper'
       q.x = paper ? rand() * w : x
       q.y = paper ? -rand() * h : y
       q.dx = Math.cos(theta) * r * (fire ? 0.27 : 0.22) - (type === 'boost' ? h * 0.18 : 0)
-      q.dy = paper
-        ? h * (0.09 + rand() * 0.3)
-        : Math.sin(theta) * r * (fire ? 0.27 : 0.23) - (snow ? h * 0.29 : 0)
-      q.max = q.life = paper
-        ? 6
-        : fire
-          ? 1.15 + rand() * 0.75
-          : snow
-            ? 0.5 + rand() * 0.45
-            : 0.25 + rand() * 0.55
-      q.size = (paper ? 7 : fire ? 7 : snow ? 14 : 10) * (rand() + 0.48) * clamp(h / 800, 0.67, 1.42)
-      q.color = paper ? i % 7 : fire ? c : snow ? 7 : i % 4
+      q.dy = paper ? h * (0.09 + rand() * 0.3) : Math.sin(theta) * r * (fire ? 0.27 : 0.23)
+      q.max = q.life = paper ? 6 : fire ? 1.15 + rand() * 0.75 : 0.25 + rand() * 0.55
+      q.size = (paper ? 7 : fire ? 7 : 10) * (rand() + 0.48) * clamp(h / 800, 0.67, 1.42)
+      q.color = paper ? i % 7 : fire ? c : i % 4
+      if (type === 'candy') q.color = [5, 3, 5, 2, 7][i % 5]
+      if (type === 'coal') q.color = [0, 4, 1, 4][i % 4]
       q.type = type
     }
   }
-  function trail(t, { x, y, slope, size, near, idle }) {
+  function trail(t, { x, y, slope, size, near, idle }, modifier) {
     const length = idle ? x + 100 : Math.min(size * 2.7, w * 0.48)
     const drop = size * (idle ? 0.185 : 0.15)
     const bend = size * 0.14
     p.globalCompositeOperation = 'lighter'
     const grad = p.createLinearGradient(x - length, 0, x, 0)
-    grad.addColorStop(0, '#ffb84900')
-    grad.addColorStop(0.5, '#ffb633ad')
-    grad.addColorStop(1, '#ffeb91f5')
+    grad.addColorStop(0, '#db853e00')
+    grad.addColorStop(
+      0.5,
+      modifier ? (modifier.kind === 'candy' ? '#62d8b7b0' : '#f15a48a8') : '#ffc165a8',
+    )
+    grad.addColorStop(1, '#ffe8acf5')
     p.fillStyle = grad
     const base = (a) => {
       const d = length * a
@@ -157,7 +165,9 @@ export function createEffects(canvas) {
   function draw(t, dt, state) {
     p.clearRect(0, 0, w, h)
     const unit = clamp(h / 850, 0.68, 1.45)
-    wind += dt * (state.mode === 'run' ? 0.145 : 0.02)
+    const effect = state.modifier
+    const gust = effect ? effect.level * (effect.kind === 'candy' ? 0.085 : -0.046) : 0
+    wind += dt * (state.mode === 'run' ? 0.145 + gust : 0.02)
     lastSnow += dt
     for (const f of flakes) {
       const z = f.layer
@@ -174,7 +184,8 @@ export function createEffects(canvas) {
         p.fill()
       }
     }
-    if (state.trail && state.trail.surge < 0.5) trail(t, state.trail)
+    if (state.turbo > 0) flurry(p, dot, t, w, h, state.turbo, state.horizon)
+    if (state.trail && state.trail.surge < 0.5) trail(t, state.trail, effect)
     surge(t, dt, w, h, state.trail, state.reduce)
     if (state.mode !== 'run' && state.mode !== 'crash') pickups.length = 0
     for (const hit of pickups) {
@@ -207,7 +218,7 @@ export function createEffects(canvas) {
         const fire = q.type === 'fire'
         if (fire) {
           p.globalAlpha = a * 0.72
-          p.strokeStyle = ['#fff2a1', '#fff887', '#ff8099', '#ffe7db', '#ff508c', '#38fffb'][q.color]
+          p.strokeStyle = ['#ffe2a1', '#ffca76', '#f59386', '#ffe7db', '#eb6663', '#89dec7'][q.color]
           p.lineWidth = 1.5
           p.beginPath()
           p.moveTo(q.x, q.y)
@@ -218,40 +229,17 @@ export function createEffects(canvas) {
         }
         q.x += q.dx * dt
         q.y += q.dy * dt
-        q.dy += dt * h * (q.type === 'snow' ? 0.88 : 0.129)
-        dot(q.x, q.y, q.size * (a + 0.4), a * 1.42, q.color)
+        q.dy += dt * h * 0.129
+        if (q.type === 'coal' && q.color === 1) {
+          p.globalAlpha = a * 0.92
+          p.fillStyle = '#372f45'
+          p.beginPath()
+          p.ellipse(q.x, q.y, 0.39 * q.size, 0.28 * q.size, q.dx + 6 * a, 0, Math.PI * 2)
+          p.fill()
+        } else dot(q.x, q.y, q.size * (a + 0.4), a * 1.42, q.color)
       }
     }
-    if (state.impact > 0) {
-      p.fillStyle = '#fffade'
-      p.globalAlpha = state.impact * 0.44
-      p.fillRect(0, 0, w, h)
-    }
-    if (state.bank) {
-      const { x, y, r, stars } = state.bank
-      p.globalAlpha = 1
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 6) * Math.PI
-        const u = x + r * Math.cos(a) * 1.46,
-          v = y + r * (0.67 - 0.46 * Math.sin(a))
-        const g = p.createLinearGradient(u, v - r * 0.48, u, v + r)
-        g.addColorStop(0, '#fff')
-        g.addColorStop(1, '#8ba9ed')
-        p.fillStyle = g
-        p.beginPath()
-        p.arc(u, v, r * (0.57 + 0.064 * Math.sin(i * 15)), 0, Math.PI * 2)
-        p.fill()
-      }
-      if (stars)
-        for (let i = 0; i < 6; i++)
-          dot(
-            x + Math.sin(t * 7 + i * 1.048) * r,
-            y - r * 0.73 + Math.cos(t * 7 + i * 1.048) * r * 0.24,
-            r * 0.75,
-            1,
-            2,
-          )
-    }
+    if (state.bank) drawLanding(p, dot, state.bank, state.reduce, h)
     p.globalAlpha = 1
   }
   function clear() {

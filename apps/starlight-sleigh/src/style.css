@@ -160,6 +160,95 @@ button svg {
   border-radius: 999px;
   font-size: clamp(14px, 1.86vmin, 19px);
 }
+#modal:has(#languagePage:not([hidden])) {
+  width: min(94vw, 570px);
+  padding: clamp(20px, 4vmin, 34px);
+}
+#languageTitle {
+  font-size: clamp(28px, 5vmin, 44px);
+  margin: 0.12em 32px 0.58em;
+}
+#languagePage button {
+  border-radius: 14px;
+  background: #080f2d85;
+  border: 1px solid #eaca8252;
+  padding: 8px;
+  white-space: normal;
+  line-height: 1.15;
+}
+#languagePage button:hover {
+  background: #2a4375;
+  border-color: var(--gold);
+}
+#languagePage [aria-pressed='true'] {
+  background: linear-gradient(#fff1bb, #ffce75);
+  color: #141734;
+  border-color: #ffedba;
+  box-shadow:
+    inset 0 0 0 2px #c38939,
+    0 2px 10px #08112d66;
+}
+#automatic {
+  width: 100%;
+  gap: 0.65em;
+  min-height: 54px;
+  margin-bottom: 14px;
+}
+#automatic svg {
+  stroke: currentColor;
+  filter: none;
+  flex: none;
+}
+#detected {
+  color: inherit;
+  background: #7785a036;
+  padding: 0.36em 0.65em;
+  border-radius: 1em;
+}
+#languageList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+#languageList button {
+  font-size: clamp(14px, 2.1vmin, 17px);
+  min-height: 48px;
+}
+#languageList .current[aria-pressed='false'] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+#clock,
+#pauseMenu h2,
+#flightMap,
+#tools {
+  direction: ltr;
+}
+:lang(ar):is(.subtitle, .eyebrow, #surge, #country, #rotateHint, .units span),
+:lang(hi):is(.subtitle, .eyebrow, #surge, #country, #rotateHint, .units span) {
+  letter-spacing: normal;
+}
+:root:is(:lang(ja), :lang(ko), :lang(zh), :lang(hi), :lang(ar), :lang(ru)) {
+  --script: Georgia, system-ui, serif;
+  --serif: 'Cinzel', system-ui, serif;
+}
+:root:not(:lang(en)) .subtitle {
+  letter-spacing: 0.12em;
+  font-size: clamp(11px, min(2.6vw, 1.96vmin), 22px);
+}
+:root:is(:lang(ar), :lang(hi)) .subtitle {
+  letter-spacing: normal;
+}
+:root:not(:lang(en)) .eyebrow,
+:root:not(:lang(en)) #surge {
+  letter-spacing: 0.09em;
+}
+#languagePage button:lang(ar) {
+  font-size: 19px;
+}
+#start .touch {
+  display: none;
+}
 #brand {
   width: min(62.5vw, 105vh, 1240px);
   position: absolute;
@@ -367,23 +456,148 @@ strong {
   font-size: clamp(13px, 1.67vmin, 17px);
 }
 #game:not([data-mode='title']) #home,
+#game:not([data-mode='run']) #flightMap,
+#game[data-mode='run'] #clock,
 #game:not([data-mode='run']) #hud,
+#game:not([data-mode='run']) #visitorEffect,
 #game:not([data-mode='run']) #pauseGame,
 #game:not([data-mode='title']) #instructions,
+#game:not([data-mode='title'], [data-mode='finale']) #language,
 #game:not([data-mode='over']) #finish,
+#game[data-landing] #finish,
 #game:not([data-mode='paused']) #pauseMenu,
 #game:not([data-mode='finale']) #end,
 #game[data-mode='finale'] #clock,
 #game[data-mode='crash'] #tools {
   display: none;
 }
-#game[data-mode='run'] #shade {
+#game[data-mode='run'] #shade,
+#game[data-landing] #shade {
   opacity: 0.42;
 }
-#game[data-mode='over'] #shade,
+#game[data-mode='over']:not([data-landing]) #shade {
+  background: linear-gradient(#07103088, #07103066 67%, #07103018 90%);
+}
 #game[data-mode='paused'] #shade {
   background: #07103077;
   backdrop-filter: blur(2px);
+}
+#flightMap {
+  position: absolute;
+  top: max(var(--edge), env(safe-area-inset-top));
+  left: max(var(--edge), env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.4vmin, 16px);
+  color: var(--cream);
+  text-shadow:
+    0 2px 3px #010619,
+    0 0 10px #06112c,
+    0 0 22px #06112c;
+  pointer-events: none;
+}
+#globe {
+  width: clamp(62px, 13.8vmin, 128px);
+  height: auto;
+  filter: drop-shadow(0 3px 4px #07103094);
+}
+#city {
+  font: clamp(17px, 3.28vmin, 34px)/1.28 var(--script);
+}
+#country {
+  font-size: clamp(10px, 1.45vmin, 15px);
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+#passage {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  min-width: 5em;
+  margin: 8px 0 4px;
+  background: linear-gradient(to right, #ffe493 var(--along), #fff5d54a var(--along));
+  box-shadow: 0 1px 3px #101636;
+}
+#passage i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: #fff0aa;
+  top: 50%;
+  left: var(--along);
+  transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 0 8px #ffc758;
+}
+#pauseMenu {
+  width: min(92vw, 580px);
+}
+#pauseMenu h2 {
+  font-size: clamp(19px, 4vmin, 32px);
+  margin: 0.28em 0 0.58em;
+}
+#pauseMenu h2 [aria-hidden] {
+  font:
+    800 0.8em Nunito,
+    sans-serif;
+  color: var(--gold);
+}
+#atlas {
+  display: block;
+  width: 100%;
+  margin: 0 auto 1.15em;
+  border: 1px solid #ffd488ad;
+  border-radius: 14px;
+}
+@media (max-width: 555px) {
+  #flightMap {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  #globe {
+    width: clamp(64px, 18vw, 82px);
+  }
+  #passage {
+    min-width: 3.55em;
+    margin-top: 5px;
+  }
+  #city {
+    font-size: clamp(15px, 4.3vw, 20px);
+  }
+  #country {
+    font-size: 9px;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  #pauseMenu {
+    width: min(92vw, 730px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) 1fr;
+    align-items: center;
+    gap: 4px 20px;
+  }
+  #pauseMenu h2 {
+    margin: 0 auto;
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  #atlas {
+    grid-row: 2 / 5;
+    margin: 0;
+    max-width: 76vh;
+  }
+  #pauseMenu .eyebrow {
+    grid-area: 2/2;
+    margin: 0;
+  }
+  #pauseMenu .primary,
+  #pauseMenu .plain {
+    margin: 0 auto;
+  }
+  #pauseMenu .primary {
+    font-size: 16px;
+  }
 }
 #hud {
   position: absolute;
@@ -405,6 +619,11 @@ strong {
   gap: 10px;
   justify-content: center;
   margin: 0.45em 0 1em;
+}
+@media (max-width: 425px) {
+  #combo {
+    margin-bottom: 32px;
+  }
 }
 #combo b {
   display: block;
@@ -434,8 +653,44 @@ strong {
 #surge div {
   height: 4px;
   border-radius: 3px;
-  background: linear-gradient(90deg, #ff87e3, #ffd781, #64fff5);
+  background: linear-gradient(90deg, #ec7977, var(--gold), #91dfc6);
   margin-top: 0.55em;
+}
+#visitorEffect {
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  bottom: max(4.5%, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  white-space: nowrap;
+  font-size: clamp(13px, 2.2vmin, 21px);
+  color: #a4ffda;
+  background: linear-gradient(#1b3153ed, #0d183af5);
+  box-shadow: 0 3px 14px #060e2c70;
+  border: 1px solid #ffdc8acf;
+  border-radius: 2em;
+  padding: 0.45em 1.18em 0.7em;
+}
+#visitorEffect[data-kind='coal'] {
+  color: #ffba88;
+}
+#visitorEffect svg {
+  width: 1em;
+  height: 1em;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+#visitorEffect[data-kind='coal'] svg {
+  transform: rotate(180deg);
+}
+#visitorEffect i {
+  position: absolute;
+  inset: auto 1.2em 0.32em;
+  height: 0.18em;
+  background: currentColor;
+  border-radius: 1em;
 }
 .panel {
   padding: clamp(24px, 4.4vmin, 46px) clamp(24px, 4.4vmin, 48px);
@@ -688,7 +943,7 @@ h2 {
   }
 }
 #helpPage p {
-  text-align: left;
+  text-align: start;
   margin: 1em 0;
   line-height: 1.45;
 }
@@ -849,7 +1104,6 @@ h2 {
   #launch .primary {
     font-size: 23px;
   }
-  #start .space,
   #fullscreen {
     display: none;
   }
@@ -899,7 +1153,6 @@ h2 {
   #clock {
     font-size: 14px;
   }
-  #start .space,
   #fullscreen {
     display: none;
   }
@@ -1013,9 +1266,167 @@ h2 {
     font-size: 17px;
   }
 }
-@media (pointer: coarse) {
+@media (max-width: 555px) {
+  #fullscreen {
+    display: none;
+  }
+  #languageList {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #languageList button {
+    grid-column: span 3;
+    min-height: 44px;
+    padding: 6px 3px;
+  }
+  #languageList button:nth-last-child(-n + 3) {
+    grid-column: span 2;
+  }
+  #automatic {
+    font-size: 14px;
+    gap: 0.45em;
+    margin-bottom: 10px;
+  }
+  #leaders,
+  #preview {
+    white-space: normal;
+    line-height: 1.15;
+    padding-inline: 0.62em;
+  }
+  #leaders {
+    max-width: 40vw;
+  }
+  #preview {
+    max-width: 50vw;
+  }
+  #exitPreview {
+    max-width: 43vw;
+    font-size: 12px;
+    white-space: normal;
+    padding-inline: 0.65em;
+  }
+  #giftAction .buttons {
+    gap: 8px;
+  }
+  #giftAction .buttons button {
+    font-size: clamp(13px, 3.8vw, 17px);
+    padding-inline: 0.8em;
+    white-space: normal;
+  }
+  #giftAction,
+  #celebrate,
+  #launch {
+    max-width: 94vw;
+  }
+  #personal {
+    font-size: clamp(13px, 4vw, 16px);
+    overflow-wrap: anywhere;
+  }
+  #start {
+    max-width: 94vw;
+    padding-inline: 1.12em;
+    white-space: normal;
+  }
+  #launch #start {
+    font-size: clamp(18px, 5.4vw, 23px);
+  }
+  #greeting h2 {
+    font-size: clamp(26px, 8vw, 42px);
+  }
+  .panel button:not(.round) {
+    white-space: normal;
+  }
+  #boardTabs button,
+  #profile {
+    font-size: 14px;
+  }
+  #profile input {
+    min-width: 28%;
+  }
+  #profile label {
+    max-width: 38%;
+  }
+  #profile button {
+    max-width: 36%;
+  }
+  .row span:nth-child(2) {
+    overflow-wrap: anywhere;
+  }
+  #friendsBoard .friendActions button {
+    font-size: 14px;
+  }
+  #friendForm .primary {
+    font-size: 18px;
+  }
+  #surge {
+    font-size: 11px;
+  }
+  :root:not(:lang(en)) #message {
+    font-size: 19px;
+  }
+}
+@media (max-width: 555px),
+  (max-aspect-ratio: 2 / 3),
+  (max-height: 540px) and (orientation: landscape),
+  (pointer: coarse) {
   #start .space {
     display: none;
+  }
+  #start .touch {
+    display: inline;
+  }
+}
+@media (max-width: 380px) {
+  #languageList {
+    gap: 4px;
+  }
+  #languageList button {
+    font-size: 13px;
+  }
+  #languageTitle {
+    margin-bottom: 0.35em;
+  }
+  #clock {
+    font-size: clamp(13.5px, 4.2vw, 15px);
+  }
+  #clock.long #watch {
+    display: none;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #languageList {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #languageList button:nth-child(n) {
+    grid-column: auto;
+  }
+  #languageList button {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  #exitPreview {
+    font-size: 12px;
+    max-width: 26vw;
+    white-space: normal;
+  }
+  #greeting .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+  #greeting h2 {
+    font-size: min(4vw, 30px);
+  }
+  #giftAction .buttons button {
+    font-size: 14px;
+    padding-inline: 1em;
+  }
+  #end .plain {
+    padding-inline: 10px;
+  }
+  #leaders,
+  #preview {
+    white-space: normal;
+    max-width: 26vw;
   }
 }
 @media (prefers-reduced-motion: reduce) {

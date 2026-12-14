@@ -3,6 +3,65 @@ import test from 'node:test'
 import { Vector3 } from 'three'
 import { createHero } from './hero.js'
 
+test('a tap during the title dip picks up the moving team without snapping to a new pose', () => {
+  const hero = createHero()
+  const kitten = hero.group.getObjectByName('Charcoal')
+  const seat = kitten.position.y
+  for (let frame = 0; frame <= 288; frame++) hero.update(frame / 60, 1 / 60)
+  const moving = [kitten, ...hero.hooves, ...hero.runners]
+  const positions = moving.map((part) => part.getWorldPosition(new Vector3()))
+  assert.ok(kitten.position.y > seat + 0.8)
+  hero.update(4.8, 0, { idle: false, boost: 0, vy: 6, reset: true })
+  moving.forEach((part, i) => {
+    assert.ok(part.getWorldPosition(new Vector3()).distanceTo(positions[i]) < 0.001)
+  })
+  for (let frame = 1; frame <= 18; frame++) {
+    hero.update(4.8 + frame / 60, 1 / 60, { idle: false, boost: frame / 60, vy: 6 - frame * 0.32 })
+  }
+  assert.ok(Math.abs(kitten.position.y - seat) < 0.06)
+})
+
+test('the team celebrates a pickup, braces on landing and recovers on a retry', () => {
+  const hero = createHero()
+  const mouth = hero.group.getObjectByName('Santa smile')
+  const compass = hero.group.getObjectByName('North Star')
+  const glints = hero.group.getObjectByName('Sleigh starlight')
+  const faces = []
+  hero.group.traverse((o) => {
+    if (o.morphTargetInfluences) faces.push(o.morphTargetInfluences)
+  })
+  assert.ok(faces.length > 0)
+  const width = mouth.scale.x
+  let t = 0
+  function act(state, frames = 20) {
+    for (let i = 0; i < frames; i++) {
+      t += 1 / 60
+      hero.update(t, 1 / 60, { idle: false, ...state })
+      for (const weights of faces) {
+        assert.ok(weights.every((w) => w >= 0 && w <= 1))
+        assert.ok(weights.reduce((a, b) => a + b, 0) <= 1.00001)
+      }
+    }
+  }
+  act({ collect: 0.8 })
+  assert.ok(mouth.scale.x > width)
+  assert.ok(faces.every((weights) => weights[0] > 0.9))
+  assert.ok(glints.visible)
+  act({ modifier: { kind: 'coal', travel: 0.54, level: 0.15 }, surge: true })
+  assert.ok(faces.every((weights) => weights[1] > 0.9))
+  act({ modifier: { kind: 'candy', travel: 0.54, level: 0.15 } })
+  assert.ok(faces.every((weights) => weights[0] > 0.9))
+  act({ crash: true, surge: true, vy: -8 })
+  assert.ok(mouth.scale.x < width)
+  assert.ok(faces.every((weights) => weights[1] > 0.9))
+  assert.ok(!glints.visible)
+  act({ reset: true, reduce: true, vy: 6, boost: 0 }, 1)
+  assert.equal(compass.rotation.z, 0)
+  assert.ok(!glints.visible)
+  assert.equal(mouth.scale.x, width)
+  assert.ok(faces.every((weights) => weights.every((w) => w === 0)))
+})
+
 function inspectSkin(mesh, probes) {
   const { position, skinIndex, skinWeight } = mesh.geometry.attributes
   const { bones } = mesh.skeleton

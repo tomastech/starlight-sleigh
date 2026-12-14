@@ -2,6 +2,10 @@ const snow = 0xe9f2ff
 const wood = 0x442438
 const brass = 0xe8a454
 const paints = {
+  riviera: [0xffc692, 0xef9474, 0xffda93, 0xe68867],
+  stone: [0x938184, 0x7d848a, 0xac8875],
+  brownstone: [0xa4463e, 0x994735, 0xc67355],
+  baltic: [0xc98e39, 0x2e847a, 0xb44941],
   terrace: [0xd57950, 0xc36a4c, 0xe39c68],
   pavilion: [0xe89373, 0xc65356, 0xd88762],
   tiled: [0xb76349, 0xe2c3a0, 0x973b3c],
@@ -180,6 +184,35 @@ function station(b, w, h) {
   }
 }
 
+function terraces(b, style, w, h, detail) {
+  const oldTown = style === 'stone'
+  const half = w * 0.5
+  const slate = oldTown ? 0x4a4662 : 0x493946
+  const top = oldTown ? 0.65 * h : 0.22 * h
+  const ridge = oldTown ? 0.52 * half : half
+  b.face(slate, 1, [
+    [-half, 0, 0.08],
+    [half, 0, 0.08],
+    [ridge, top, -0.38],
+    [-ridge, top, -0.38],
+  ])
+  b.block(0, top, -0.34, 2 * ridge + 0.09, 0.07, 0.63, snow)
+  b.block(0, 0.01, 0.14, w + 0.21, 0.094, 0.22, snow)
+  for (const k of [-1, 1]) {
+    b.block(k * half * 0.72, 0.31, -0.27, 0.22, 0.93, 0.28, oldTown ? 0x877789 : 0xb76147)
+    b.block(k * half * 0.72, 0.77, -0.27, 0.27, 0.11, 0.34, snow)
+    if (oldTown) b.pane(k * half * 0.32, top * 0.37, 0.01, 0.23, 0.22, 0xffc157, 1, 0.6)
+  }
+  if (!detail) return
+  b.block(0, -1.09, 0.38, w * 0.92, 0.082, 0.48, wood)
+  b.pane(0, -0.77, 0.41, w * 0.92, 0.058, snow)
+  for (let j = -7; j <= 7; j++) {
+    const x = j * w * 0.064
+    b.pane(x, -0.936, 0.404, 0.027, 0.33, slate)
+    if (j % 2 === 0) b.glow(x, -0.772, 0.444, 0.12, j % 4 ? brass : 0xff664e, 1)
+  }
+}
+
 export function regionalHouse(b, style, x, y, z, w, peak, angle, detail) {
   const palette = paints[style]
   const color = palette[Math.floor(b.random() * palette.length)]
@@ -193,6 +226,16 @@ export function regionalHouse(b, style, x, y, z, w, peak, angle, detail) {
     const u = (i + 0.5) * bay - w / 2
     if (style === 'station') windowBay(b, style, u, -0.53, 0.02, bay * 0.65, 0.32, detail)
     else windowBay(b, style, u, -0.67, 0.02, bay * 0.49, 0.53, detail)
+    if (style === 'riviera') {
+      const louvre = i % 2 ? 0x277875 : 0x497891
+      for (const k of [-1, 1]) {
+        const x = u + bay * 0.363 * k
+        b.pane(x, -0.659, 0.037, bay * 0.162, 0.62, louvre)
+        if (detail)
+          for (let j = 0; j < 4; j++) b.pane(x, -0.45 - 0.14 * j, 0.049, bay * 0.15, 0.023, 0x9ac4b2)
+      }
+      b.block(u, -0.976, 0.165, bay * 0.73, 0.071, 0.21, snow)
+    }
   }
   if (detail) {
     for (const side of [-1, 1]) {
@@ -217,6 +260,8 @@ export function regionalHouse(b, style, x, y, z, w, peak, angle, detail) {
   if (style === 'station') station(b, w, h)
   else if (style === 'tiled') tiledRoof(b, w, h, detail)
   else if (style === 'veranda') veranda(b, w, h, color)
-  else if (style === 'adobe') clayRoof(b, w, h, detail)
+  else if (style === 'adobe' || style === 'riviera') clayRoof(b, w, h, detail)
+  else if (style === 'stone' || style === 'brownstone') terraces(b, style, w, h, detail)
+  else if (style === 'baltic') veranda(b, w, h, color)
   else courtyard(b, style, w, h, color)
 }
