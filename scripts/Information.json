@@ -4,11 +4,35 @@
   "policy": [
     {
       "title": "Offline play",
-      "text": "Starlight Sleigh for iPhone and iPad works offline. The game sends no gameplay or profile data to the developer or other companies. It has no accounts, trackers, advertising, analytics or online leaderboards. Your rivals are simulated."
+      "text": "You can fly as a guest on iPhone or iPad without an account or a connection. Local rivals are simulated. Guest flight results stay on your device unless you choose to share a Christmas card. The game has no ads, trackers or developer analytics."
     },
     {
       "title": "What stays on your device",
-      "text": "The app saves your optional pilot name, scores and simulated standings for each season. It also remembers your passport stamps, language, sound and haptic settings. These records let you resume playing. Practice scores are temporary. Practice stamps count toward your passport."
+      "text": "The app saves your optional pilot name, scores and simulated standings for each season. It also remembers your passport stamps, language, sound and haptic settings."
+    },
+    {
+      "title": "Pilot progress",
+      "text": "The app keeps your flight count, total points, personal best, gates cleared, streaks, close calls, snow skims, dodges, Surges, items and treasures on this device. These records determine your XP, level and medals. Practice flights count toward your career and passport without changing the seasonal standings."
+    },
+    {
+      "title": "Optional Game Center",
+      "gameCenterOnly": true,
+      "text": "If your version offers Game Center, choosing Sign in connects to Apple and displays your Game Center name. Sharing stays off until you choose Share new flights. The app then checks your achievements with Apple and submits eligible scores and achievement progress under your Game Center profile. Scores can be public. Friends may see your activity, achievements and challenges."
+    },
+    {
+      "title": "Which flights count",
+      "gameCenterOnly": true,
+      "text": "Start and finish a flight as the same player in the same sharing session and season. Even a zero-point flight can count toward achievements. Only scores from 1 to 999,999 go to the leaderboard. The app keeps separate progress on this device for each sharing player, using a hash of the player ID Apple provides for this game. Reports exclude guest and Practice flights, your local pilot name and your Christmas card."
+    },
+    {
+      "title": "Leaderboard records",
+      "gameCenterOnly": true,
+      "text": "Apple hosts the leaderboards. The developer can see Game Center names and scores among the top entries and can remove a score or block a player. Your Game Center player ID and scores are used only for game features and leaderboard moderation. The developer does not use them for advertising, analytics or tracking."
+    },
+    {
+      "title": "Stopping Game Center sharing",
+      "gameCenterOnly": true,
+      "text": "Choose Play as guest to stop new reports. Sharing also ends when you quit the app, change players or start a new season on January 1. A new season does not erase the previous leaderboard. Apple can retain scores and achievements after you stop sharing or delete the app. Reports already sent can appear later. Manage your Game Center profile and visibility in Settings. Contact support about a score or to request removal of data the developer controls. Apple handles requests about your Game Center account."
     },
     {
       "title": "Your Christmas card",
@@ -16,7 +40,7 @@
     },
     {
       "title": "Changing or removing data",
-      "text": "Edit your pilot name in Leaderboard or Final standings. January starts a new season and leaves earlier records and stamps on the device. To remove local game data, choose Delete App in device settings. Offloading keeps the data. Device backups and exported or shared cards can remain. Manage those separately in your backup settings and chosen destinations."
+      "text": "Edit your pilot name in Leaderboard or Final standings. Earlier seasons, passport stamps and pilot progress remain on the device when a new season begins. To remove local game data, choose Delete App in device settings. Offloading keeps the data. Device backups and exported or shared cards can remain. Manage those separately in your backup settings and chosen destinations."
     },
     {
       "title": "Questions and support",
@@ -29,8 +53,22 @@
       "text": "Tap to fly, then tap in short bursts to climb. Let the sleigh glide down through gaps. Pause to check the route or end the flight. Visit all 20 stops to fill your flight passport."
     },
     {
+      "title": "Pilot and treasures",
+      "text": "Open Flight passport and choose Level to check your XP and 18 medals. Finish 10 flights to unlock the treasure hunt. Each of the 20 stops hides a gold medallion near an arch. Fly through its center to collect it. Check Treasures in your passport to see which ones you have."
+    },
+    {
       "title": "Flying at Christmas",
-      "text": "From December 25 to 31, the game opens on the podium. Choose Practice to fly without changing the standings. The next season begins on January 1. On other dates, tap Preview Dec 25 Finale to try the gift and card."
+      "text": "From December 25 to 31, the game opens on the podium. Choose Practice to earn XP, stamps, medals and treasures while the standings stay fixed. The next season begins on January 1. On other dates, tap Preview Dec 25 Finale to try the gift and card."
+    },
+    {
+      "title": "Playing with Game Center",
+      "gameCenterOnly": true,
+      "text": "If your version offers Game Center, open Leaderboard or choose Level in Flight passport. Tap Sign in and check the player name. Choose Share new flights to compare scores in Friends and view Achievements. Challenges appear on iOS or iPadOS 26 and later for eligible players during ranked play. Choose Play as guest to stop sharing and keep flying offline."
+    },
+    {
+      "title": "Missing a score or achievement?",
+      "gameCenterOnly": true,
+      "text": "Check your connection and Game Center name. After restarting the app or changing players, sign in and choose Share new flights again. Start and finish a new ranked flight with the same player. Guest and Practice flights stay local. The leaderboard keeps your best eligible score for the season. Check Achievements for progress before trying again. Contact support if a result still looks wrong."
     },
     {
       "title": "Sound and haptics",
@@ -38,7 +76,7 @@
     },
     {
       "title": "Progress or launch problems",
-      "text": "Records stay on this device. Avoid deleting the app to troubleshoot. If loading fails, tap Try again or reopen the game. For help, send your device model, system version and what happened. Leave out personal details."
+      "text": "Deleting the app erases local progress. If loading fails, tap Try again or reopen the game. For help, send your device model, system version and what happened. Leave out personal details."
     }
   ]
 }
