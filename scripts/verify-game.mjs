@@ -11,11 +11,10 @@ if (probe)
   execFileSync(process.execPath, ['scripts/build.mjs'], { stdio: ['ignore', 'ignore', 'inherit'] })
 
 const engines = probe ? ['chromium'] : (process.env.BROWSERS || 'chromium,webkit,firefox').split(',')
-const prefix = '/starlight-sleigh/'
-const server = serve(0, prefix)
+const server = serve()
 try {
   await once(server, 'listening')
-  const host = 'http://127.0.0.1:' + server.address().port + prefix
+  const host = 'http://127.0.0.1:' + server.address().port + '/'
   for (const clip of ['Starlight-Sleigh.mp4', 'Starlight-Sleigh-Vertical.mp4']) {
     const response = await fetch(host + clip, { headers: { Range: 'bytes=4-7' } })
     assert.equal(response.status, 206)

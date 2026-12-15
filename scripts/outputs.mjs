@@ -1,7 +1,9 @@
 import { lstat, readdir, readFile } from 'node:fs/promises'
 import { lstatSync } from 'node:fs'
 import { join } from 'node:path'
-import { manifest } from './metadata.mjs'
+import { favicons, informationPaths, manifest } from './metadata.mjs'
+
+const icons = ['sleigh-apple.png', ...favicons.concat(manifest.icons).map(({ src }) => src)]
 
 export const coreFiles = [
   'index.html',
@@ -9,8 +11,7 @@ export const coreFiles = [
   'winter.css',
   'register.js',
   'manifest.webmanifest',
-  'sleigh-apple.png',
-  ...manifest.icons.map(({ src }) => src),
+  ...icons,
 ]
 
 export const socialMedia = [
@@ -36,13 +37,14 @@ export const siteMedia = [
   'starlight-sleigh-icon.png',
   'Starlight-Sleigh.mp4',
   'Starlight-Sleigh-Vertical.mp4',
-  'sleigh-apple.png',
-  ...manifest.icons.map(({ src }) => src),
+  ...icons,
   ...manifest.screenshots.map(({ src }) => src),
 ]
 export const webFiles = [
   'index.html',
   'teaser.html',
+  'site.css',
+  ...informationPaths.map((path) => path + '/index.html'),
   'sitemap.xml',
   'sleigh.js',
   'worker.js',
@@ -59,6 +61,24 @@ export const fonts = [
   ['Nunito', 'nunito', 800],
   ['Cinzel', 'cinzel', 800],
 ]
+
+export async function fontFaces() {
+  let result = ''
+  for (const [family, slug, weight] of fonts) {
+    const dir = 'node_modules/@fontsource/' + slug
+    const data = await readFile(dir + '/files/' + slug + '-latin-' + weight + '-normal.woff2')
+    result +=
+      '@font-face{font-family:"' +
+      family +
+      '";font-weight:' +
+      weight +
+      ';font-display:swap;src:url(data:font/woff2;base64,' +
+      data.toString('base64') +
+      ') format("woff2")}\n'
+  }
+
+  return result
+}
 
 export async function notices() {
   let text = 'Three.js\n' + (await readFile('node_modules/three/LICENSE', 'utf8'))
@@ -81,6 +101,13 @@ export async function checkOutputPaths(root = '.') {
   const dist = join(root, 'dist')
   if (!(await lstat(dist)).isDirectory()) throw Error('Expected a local dist directory')
   for (const entry of await readdir(dist, { withFileTypes: true })) {
+    if (entry.isDirectory() && informationPaths.includes(entry.name)) {
+      for (const page of await readdir(join(dist, entry.name), { withFileTypes: true })) {
+        if (!page.isFile() || page.name !== 'index.html')
+          throw Error('Unexpected file in information directory')
+      }
+      continue
+    }
     if (!entry.isFile() || !webFiles.includes(entry.name)) throw Error('Unexpected file in dist')
   }
   const offline = lstatSync(join(root, standalone), { throwIfNoEntry: false })

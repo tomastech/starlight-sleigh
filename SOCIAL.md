@@ -1,6 +1,6 @@
 # Starlight Sleigh · Race to Christmas
 
-[Play for free](https://tomastech.github.io/starlight-sleigh/) · [Watch the teaser](https://tomastech.github.io/starlight-sleigh/teaser.html)
+[Play for free](https://starlight-sleigh.tomas.tech/) · [Watch the teaser](https://starlight-sleigh.tomas.tech/teaser.html)
 
 ## Pick a format
 
@@ -21,13 +21,13 @@ Each 24-second cut has its own camera framing, matching cover and original music
 
 Three kittens. One sleigh. Can you make it through all 20 stops before Christmas? 🎄
 
-Play free at https://tomastech.github.io/starlight-sleigh/
+Play free at https://starlight-sleigh.tomas.tech/
 
 ## Trailer caption
 
 Santa’s taking off from the French Riviera, and the kittens are in charge of presents. Tap to clear the chimneys, catch a candy boost and look out for the little robots helping on the rooftops. How far can you fly?
 
-Play Starlight Sleigh in your browser or install it for offline solo flights. https://tomastech.github.io/starlight-sleigh/
+Play Starlight Sleigh in your browser or install it for offline solo flights. https://starlight-sleigh.tomas.tech/
 
 ## Image description
 

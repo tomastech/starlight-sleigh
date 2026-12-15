@@ -1,4 +1,12 @@
 export default {
+  passport: 'Passaporte de voo',
+  passportHint:
+    'Sobrevoe cada destino para ganhar um carimbo. Os carimbos ficam no dispositivo entre temporadas.',
+  collected: 'Coletado',
+  toVisit: 'A visitar',
+  firstStamp: 'Primeiro carimbo',
+  worldTour: 'Volta ao mundo',
+  passportSession: 'Sem armazenamento disponível. Novos carimbos valem só nesta sessão.',
   language: 'Idioma',
   auto: 'Usar o idioma do navegador',
   languageSession: 'O idioma mudou só para esta sessão.',
@@ -89,6 +97,8 @@ export default {
   season:
     'Tente chegar ao pódio até o Natal. Abra seu presente de 25 a 31 de dezembro. A nova temporada começa em 1º de janeiro.',
   teaser: 'Ver o trailer',
+  supportLink: 'Suporte',
+  privacyLink: 'Política de privacidade',
   gotIt: 'Entendi',
   loading: 'Preparando seu trenó…',
   webgl: 'O trenó precisa de WebGL 2. Abra o jogo em um navegador com a aceleração de hardware ativada.',

@@ -1,4 +1,11 @@
 export default {
+  passport: 'Flight passport',
+  passportHint: 'Fly over each stop to collect its stamp. Stamps stay on this device across seasons.',
+  collected: 'Collected',
+  toVisit: 'To visit',
+  firstStamp: 'First stamp',
+  worldTour: 'World tour',
+  passportSession: 'Storage unavailable. New stamps will last only for this session.',
   language: 'Language',
   auto: 'Use browser language',
   languageSession: 'Language changed for this session only.',
@@ -89,6 +96,8 @@ export default {
   season:
     'Chase a top-three finish by Christmas. Open your gift from December 25 to 31. A new season starts January 1.',
   teaser: 'Watch the teaser',
+  supportLink: 'Support',
+  privacyLink: 'Privacy policy',
   gotIt: 'Got it',
   loading: 'Preparing your sleigh…',
   webgl: 'The sleigh needs WebGL 2. Open the game in a browser with hardware acceleration enabled.',

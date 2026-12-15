@@ -29,7 +29,7 @@ async function checkApp(page, host) {
   const start = new URL(manifest.start_url, manifestUrl)
   assert.equal(start.href, host)
   assert.equal(new URL(manifest.scope, manifestUrl).href, host)
-  assert.equal(new URL(manifest.id, start.origin).href, host)
+  assert.equal(manifest.id, '/starlight-sleigh/')
   assert.equal(manifest.display, 'standalone')
   assert.equal(manifest.orientation, 'any')
   assert.equal(manifest.name, 'Starlight Sleigh')
@@ -82,6 +82,13 @@ async function checkApp(page, host) {
     const fresh = await context.newPage()
     const launch = await fresh.goto(start.href)
     assert.ok(launch.fromServiceWorker())
+    for (const size of [16, 32]) {
+      const icon = fresh.locator(`link[rel="icon"][sizes="${size}x${size}"]`)
+      const type = await icon.evaluate(async (link) =>
+        (await caches.match(link.href))?.headers.get('content-type'),
+      )
+      assert.equal(type, 'image/png')
+    }
     await fresh.waitForSelector('#game[data-mode="title"]')
     await fresh.tap('#start')
     await fresh.waitForSelector('#game[data-mode="run"]')

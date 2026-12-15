@@ -16,7 +16,8 @@ export function serve(port = 0, prefix = '/') {
   let fixture
   const server = createServer(async (req, res) => {
     const path = req.url.split('?')[0]
-    const file = path.slice(prefix.length) || 'index.html'
+    const relative = path.slice(prefix.length)
+    const file = relative === '' || relative.endsWith('/') ? relative + 'index.html' : relative
     try {
       if (path === prefix + 'rest/v1/rpc/sleigh_friends' && req.method === 'POST') {
         const origin = 'http://127.0.0.1:' + server.address().port

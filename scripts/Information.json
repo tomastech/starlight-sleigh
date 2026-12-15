@@ -1,0 +1,44 @@
+{
+  "contact": "hello@tomas.tech",
+  "effective": "15 December 2026",
+  "policy": [
+    {
+      "title": "Offline play",
+      "text": "Starlight Sleigh for iPhone and iPad works offline. The game sends no gameplay or profile data to the developer or other companies. It has no accounts, trackers, advertising, analytics or online leaderboards. Your rivals are simulated."
+    },
+    {
+      "title": "What stays on your device",
+      "text": "The app saves your optional pilot name, scores and simulated standings for each season. It also remembers your passport stamps, language, sound and haptic settings. These records let you resume playing. Practice scores are temporary. Practice stamps count toward your passport."
+    },
+    {
+      "title": "Your Christmas card",
+      "text": "The card shows your pilot name, year, rank, score and award. Use a nickname and check the preview before sharing. Only you choose whether to save a copy or send one using the system share sheet. Your destination handles that copy under its own privacy rules. The app removes temporary export files after use or on the next launch."
+    },
+    {
+      "title": "Changing or removing data",
+      "text": "Edit your pilot name in Leaderboard or Final standings. January starts a new season and leaves earlier records and stamps on the device. To remove local game data, choose Delete App in device settings. Offloading keeps the data. Device backups and exported or shared cards can remain. Manage those separately in your backup settings and chosen destinations."
+    },
+    {
+      "title": "Questions and support",
+      "text": "If you choose to email support, the developer uses your address and what you send to answer your request. Support correspondence is kept only as needed to resolve it or meet legal obligations. Contact support to request deletion. Please leave out personal details and use a nickname in any screenshots."
+    }
+  ],
+  "support": [
+    {
+      "title": "Start a flight",
+      "text": "Tap to fly, then tap in short bursts to climb. Let the sleigh glide down through gaps. Pause to check the route or end the flight. Visit all 20 stops to fill your flight passport."
+    },
+    {
+      "title": "Flying at Christmas",
+      "text": "From December 25 to 31, the game opens on the podium. Choose Practice to fly without changing the standings. The next season begins on January 1. On other dates, tap Preview Dec 25 Finale to try the gift and card."
+    },
+    {
+      "title": "Sound and haptics",
+      "text": "Use the speaker button for sound. Check the device volume and Silent mode. Turn on Haptic feedback in How to play on supported devices. After an interruption, tap Resume when you are ready."
+    },
+    {
+      "title": "Progress or launch problems",
+      "text": "Records stay on this device. Avoid deleting the app to troubleshoot. If loading fails, tap Try again or reopen the game. For help, send your device model, system version and what happened. Leave out personal details."
+    }
+  ]
+}

@@ -1,4 +1,11 @@
 export default {
+  passport: '비행 여권',
+  passportHint: '각 목적지 위를 날아 도장을 모으세요. 시즌이 바뀌어도 도장은 이 기기에 남아요.',
+  collected: '수집 완료',
+  toVisit: '미방문',
+  firstStamp: '첫 도장',
+  worldTour: '세계 일주',
+  passportSession: '저장할 수 없어요. 새 도장은 이번 플레이 중에만 남아요.',
   language: '언어',
   auto: '브라우저 언어 사용',
   languageSession: '이번 접속 동안에만 언어가 변경돼요.',
@@ -89,6 +96,8 @@ export default {
   season:
     '크리스마스까지 3위 안에 들어 보세요! 선물은 12월 25일부터 31일까지 열 수 있어요. 1월 1일에 새 시즌이 시작돼요.',
   teaser: '예고편 보기',
+  supportLink: '지원',
+  privacyLink: '개인정보 처리방침',
   gotIt: '알겠어요',
   loading: '썰매 준비 중…',
   webgl: '썰매를 타려면 WebGL 2가 필요해요. 브라우저에서 하드웨어 가속을 켠 후 게임을 열어 주세요.',

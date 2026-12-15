@@ -47,6 +47,50 @@ const fly = (page) =>
     }
   })
 
+const paths = ['teaser.html', 'support/', 'privacy/']
+
+async function checkGameLinks(page, section) {
+  const links = page.locator(section + ' .gameLinks a:visible')
+  assert.deepEqual(
+    await links.evaluateAll((items) => items.map((a) => [a.getAttribute('href'), a.target, a.rel])),
+    paths.map((path) => [path, '_blank', 'noopener']),
+  )
+  return links
+}
+
+async function checkSite(page, host) {
+  const home = await page.locator('link[rel="canonical"]').getAttribute('href')
+  const links = await checkGameLinks(page, '#helpPage')
+  const linked = await page.context().newPage()
+  try {
+    for (const [index, path] of paths.entries()) {
+      const url = await links.nth(index).evaluate((a) => a.href)
+      assert.equal(url, host + path)
+      const response = await linked.goto(url)
+      assert.equal(response.status(), 200)
+      assert.equal(linked.url(), url)
+      assert.equal(await linked.locator('link[rel="canonical"]').getAttribute('href'), home + path)
+      const nav = linked.locator('nav.siteNav a:visible')
+      assert.deepEqual(
+        await nav.evaluateAll((items) => items.map((a) => [a.href, a.getAttribute('aria-current')])),
+        ['', '', ...paths].map((target) => [host + target, target === path ? 'page' : null]),
+      )
+      assert.equal(await nav.first().innerText(), 'Starlight Sleigh')
+      assert.equal(await nav.nth(1).innerText(), 'Play')
+      if (path === 'teaser.html') continue
+      assert.ok(await linked.locator('#web h2').isVisible())
+      assert.ok(await linked.locator('#ios h2').isVisible())
+      const contact = linked.locator('a[href^="mailto:"]')
+      const address = ['hello', 'tomas.tech'].join('@')
+      assert.equal(await contact.getAttribute('href'), 'mailto:' + address)
+      assert.equal(await contact.innerText(), address)
+      await contact.click({ trial: true })
+    }
+  } finally {
+    await linked.close()
+  }
+}
+
 export async function play(name, host) {
   const browserType = { chromium, webkit, firefox }[name]
   const ff = browserType === firefox
@@ -108,10 +152,32 @@ export async function play(name, host) {
     assert.equal(new Set(ids).size, ids.length)
     await mode(page, 'title')
     assert.match(await page.title(), /Starlight Sleigh/)
+    const shadow = await page.locator('#logo').evaluate((canvas) => {
+      const { width, height } = canvas
+      const context = canvas.getContext('2d')
+      const visible = (x, y, w, h) =>
+        context.getImageData(x, y, w, h).data.some((value, i) => i % 4 === 3 && value)
+      return {
+        painted: visible(0, 0, width, height),
+        clipped:
+          visible(0, 0, width, 2) ||
+          visible(0, height - 2, width, 2) ||
+          visible(0, 0, 2, height) ||
+          visible(width - 2, 0, 2, height),
+      }
+    })
+    assert.deepEqual(shadow, { painted: true, clipped: false }, 'Logo shadow must fade before the edge')
     assert.equal(await page.locator('.digits b').first().textContent(), '11')
     await shot(page, name + '-offline')
+    await page.press('#passport', 'Enter')
+    assert.equal(await page.textContent('#passportProgress'), '0 / 20')
+    assert.equal(await page.locator('#stamps li').count(), 20)
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('#passport:focus')
     await click('instructions')
     assert.ok(await page.locator('#helpPage').isVisible())
+    assert.equal(await page.locator('.gameLinks, #helpPage a, #localBoard a').count(), 0)
+    assert.doesNotMatch(await page.textContent('#modal'), /%%[A-Z_]+%%/)
     await click('gotIt')
     await click('leaders')
     assert.ok(await page.locator('#friendsTab').isHidden())
@@ -136,6 +202,12 @@ export async function play(name, host) {
     await mode(page, 'over')
     await click('return')
     await mode(page, 'title')
+    await click('passport')
+    assert.equal(await page.textContent('#passportProgress'), '1 / 20')
+    assert.equal(await page.textContent('#stamps li.earned span'), 'Cagnes-sur-Mer')
+    assert.equal(await page.getAttribute('#firstStamp', 'aria-label'), 'First stamp · Collected')
+    assert.equal(await page.locator('#worldTour.earned').count(), 0)
+    await click('close')
     console.error(
       name,
       'offline title, instructions, sound, keyboard, pause, collision, immediate retries passed',
@@ -143,8 +215,14 @@ export async function play(name, host) {
     await context.setOffline(false)
     await page.goto(host)
     await ready(page)
+    await click('instructions')
+    assert.doesNotMatch(await page.textContent('#modal'), /%%[A-Z_]+%%/)
+    await checkSite(page, host)
+    await click('gotIt')
+    assert.equal(await page.textContent('#passport span'), '')
     await click('leaders')
     assert.equal(await page.locator('.row').count(), 10)
+    assert.ok(await page.locator('#localBoard .gameLinks').isHidden())
     await page.fill('#name', 'Star Pilot')
     await page.click('#profile button')
     await click('close')
@@ -166,6 +244,7 @@ export async function play(name, host) {
       await page.reload()
       await ready(page)
       assert.equal(Number(await page.textContent('#record')), best)
+      assert.equal(await page.textContent('#passport span'), '1')
       await page.setViewportSize({ width: 390, height: 844 })
       await page.waitForFunction(() => {
         const canvas = document.getElementById('world')
@@ -227,15 +306,21 @@ export async function play(name, host) {
     await date(page, new Date(2026, 11, 25, 0, 0, 0))
     await mode(page, 'finale')
     assert.equal(await page.locator('#exitPreview').isVisible(), false)
+    assert.equal(await page.locator('#passport').isVisible(), true)
     await page.keyboard.press('Space')
     assert.equal(await title.getAttribute('data-stage'), 'gift')
     await date(page, new Date(2026, 11, 31, 23, 59, 55))
     await page.reload()
     await ready(page)
     await mode(page, 'finale')
+    const stamps = await page.textContent('#passport span')
+    await click('finalBoard')
+    await checkGameLinks(page, '#localBoard')
+    await click('close')
     await date(page, new Date(2027, 0, 1))
     await mode(page, 'title')
     assert.equal(await page.textContent('#record'), '0')
+    assert.equal(await page.textContent('#passport span'), stamps)
     assert.deepEqual(errors, [])
     assert.deepEqual(external, [])
     console.error(
@@ -270,6 +355,11 @@ export async function play(name, host) {
     await mobile.tap('#return')
     await mode(mobile, 'title')
     await shot(mobile, name + '-landscape')
+    await mobile.tap('#passport')
+    assert.equal(await mobile.textContent('#passportProgress'), '1 / 20')
+    await mobile.locator('#stamps li:last-child').scrollIntoViewIfNeeded()
+    assert.ok(await mobile.locator('#close').isVisible())
+    await mobile.tap('#close')
     assert.deepEqual(errors, [])
     assert.deepEqual(external, [])
     console.error(name, 'touch play, pause, retry and orientation change passed')

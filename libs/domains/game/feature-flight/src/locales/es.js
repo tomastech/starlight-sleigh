@@ -1,4 +1,12 @@
 export default {
+  passport: 'Pasaporte de vuelo',
+  passportHint:
+    'Sobrevuela cada destino para conseguir su sello. Los sellos se guardan en este dispositivo entre temporadas.',
+  collected: 'Conseguido',
+  toVisit: 'Por visitar',
+  firstStamp: 'Primer sello',
+  worldTour: 'Vuelta al mundo',
+  passportSession: 'No hay almacenamiento disponible. Los nuevos sellos solo durarán esta sesión.',
   language: 'Idioma',
   auto: 'Usar el idioma del navegador',
   languageSession: 'El idioma solo se ha cambiado para esta sesión.',
@@ -89,6 +97,8 @@ export default {
   season:
     'Intenta llegar al podio para Navidad. Abre tu regalo del 25 al 31 de diciembre. El 1 de enero empieza una nueva temporada.',
   teaser: 'Ver el tráiler',
+  supportLink: 'Ayuda',
+  privacyLink: 'Política de privacidad',
   gotIt: 'Entendido',
   loading: 'Preparando tu trineo…',
   webgl:

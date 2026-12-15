@@ -1,7 +1,9 @@
 export function drawLogo(canvas) {
   canvas.width = 2350
-  canvas.height = 500
+  const bleed = 100
+  canvas.height = 500 + 2 * bleed
   const p = canvas.getContext('2d')
+  p.translate(0, bleed)
   const s = 'Starlight Sleigh'
   p.font = '400 300px "Berkshire Swash"'
   p.textBaseline = 'alphabetic'

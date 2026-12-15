@@ -2,33 +2,30 @@ import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
 import { CONFIG } from '@sleigh/util'
 import { copyFile, readFile, mkdir, writeFile } from 'node:fs/promises'
-import { manifest, mediaRevision, metadata, sitemap } from './metadata.mjs'
+import { navigation, informationPage } from './information.mjs'
+import {
+  informationPaths,
+  faviconLink,
+  favicons,
+  manifest,
+  mediaRevision,
+  metadata,
+  sitemap,
+} from './metadata.mjs'
 import {
   checkOutputPaths,
   coreFiles,
   escapeNotice,
-  fonts,
+  fontFaces,
   notices,
   standalone,
   siteMedia,
 } from './outputs.mjs'
 const read = (path) => readFile(path, 'utf8')
-let fontFaces = ''
+const faces = await fontFaces()
 const license = await read('LICENSE')
 const thirdParty = await notices()
-for (const [family, slug, weight] of fonts) {
-  const dir = 'node_modules/@fontsource/' + slug
-  const data = await readFile(dir + '/files/' + slug + '-latin-' + weight + '-normal.woff2')
-  fontFaces +=
-    '@font-face{font-family:"' +
-    family +
-    '";font-weight:' +
-    weight +
-    ';font-display:swap;src:url(data:font/woff2;base64,' +
-    data.toString('base64') +
-    ') format("woff2")}\n'
-}
-const css = fontFaces + (await read('apps/starlight-sleigh/src/style.css'))
+const css = faces + (await read('apps/starlight-sleigh/src/style.css'))
 const bundle = await build({
   entryPoints: ['apps/starlight-sleigh/src/index.js'],
   tsconfig: 'tsconfig.base.json',
@@ -62,15 +59,23 @@ const webPolicy =
   ';'
 await mkdir('dist', { recursive: true })
 await checkOutputPaths()
+await Promise.all(informationPaths.map((path) => mkdir('dist/' + path, { recursive: true })))
+const gameLinks =
+  '<nav class="gameLinks"><a href="teaser.html" target="_blank" rel="noopener" data-text="teaser">Watch the teaser</a><a href="support/" target="_blank" rel="noopener" data-text="supportLink">Support</a><a href="privacy/" target="_blank" rel="noopener" data-text="privacyLink">Privacy policy</a></nav>'
+const embeddedIcons = await Promise.all(
+  favicons.map(async ({ src, sizes }) => {
+    const png = await readFile('media/' + src, 'base64')
+    return faviconLink({ src: 'data:image/png;base64,' + png, sizes })
+  }),
+)
 const offline = page
   .replace('%%POLICY%%', sharedPolicy + " connect-src 'none';")
   .replace('%%FRIENDS%%', '')
   .replace(
     '%%METADATA%%',
-    `<title>Starlight Sleigh · Race to Christmas</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ffcb5d' d='M32 0L40 23L64 32L40 40L32 64L24 40L0 32L24 23Z'/%3E%3C/svg%3E">`,
+    ['<title>Starlight Sleigh · Race to Christmas</title>', ...embeddedIcons].join('\n    '),
   )
-  .replace('%%TEASER%%', '')
+  .replaceAll('%%SITE_LINKS%%', '')
   .replace('%%STYLE%%', () => '<script>\n' + settings + '</script>\n<style>' + css + '</style>')
   .replace(
     '%%SCRIPT%%',
@@ -91,10 +96,7 @@ await Promise.all([
       .replace('%%POLICY%%', webPolicy)
       .replace('%%FRIENDS%%', '<meta name="sleigh-friends" content="' + publishable + '" />')
       .replace('%%METADATA%%', () => metadata('game', !!publishable))
-      .replace(
-        '%%TEASER%%',
-        '<a href="teaser.html" target="_blank" rel="noopener" data-text="teaser">Watch the teaser</a>',
-      )
+      .replaceAll('%%SITE_LINKS%%', gameLinks)
       .replace('%%STYLE%%', '<link rel="stylesheet" href="' + styles + '">')
       .replace(
         '%%SCRIPT%%',
@@ -106,8 +108,10 @@ await Promise.all([
     teaser
       .replace('%%METADATA%%', () => metadata('teaser'))
       .replaceAll('%%REVISION%%', mediaRevision)
-      .replace('%%FONTS%%', () => fontFaces),
+      .replace('%%NAV%%', () => navigation('teaser')),
   ),
+  writeFile('dist/site.css', faces + (await read('apps/starlight-sleigh/src/site.css'))),
+  ...informationPaths.map((path) => writeFile('dist/' + path + '/index.html', informationPage(path))),
   writeFile('dist/sitemap.xml', sitemap),
   writeFile('dist/manifest.webmanifest', JSON.stringify(manifest, null, 2) + '\n'),
   copyFile('apps/starlight-sleigh/src/register.js', 'dist/register.js'),

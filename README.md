@@ -1,8 +1,8 @@
 # Starlight Sleigh · Race to Christmas
 
-**[Play the game](https://tomastech.github.io/starlight-sleigh/)** · [Watch the 24-second teaser](https://tomastech.github.io/starlight-sleigh/teaser.html) · [Download for offline play](https://github.com/tomastech/starlight-sleigh/releases/latest/download/Starlight-Sleigh.html)
+**[Play the game](https://starlight-sleigh.tomas.tech/)** · [Watch the 24-second teaser](https://starlight-sleigh.tomas.tech/teaser.html) · [Support](https://starlight-sleigh.tomas.tech/support/) · [Privacy policy](https://starlight-sleigh.tomas.tech/privacy/) · [Download for offline play](https://github.com/tomastech/starlight-sleigh/releases/latest/download/Starlight-Sleigh.html)
 
-[![Santa, three kittens and a reindeer fly over a snowy village. Play Starlight Sleigh.](media/starlight-sleigh.jpg)](https://tomastech.github.io/starlight-sleigh/)
+[![Santa, three kittens and a reindeer fly over a snowy village. Play Starlight Sleigh.](media/starlight-sleigh.jpg)](https://starlight-sleigh.tomas.tech/)
 
 Take off from Cagnes-sur-Mer with Santa and three kittens. Fly through candy arches, deliver presents and watch for little robots at work on the rooftops. Can you make it through all 20 stops? Come back on Christmas Day to unwrap your keepsake.
 
@@ -10,7 +10,7 @@ Open the game in a browser with WebGL 2. You can also download the standalone HT
 
 ## Install the game
 
-Open [Starlight Sleigh](https://tomastech.github.io/starlight-sleigh/) online, then use the browser's install command.
+Open [Starlight Sleigh](https://starlight-sleigh.tomas.tech/) online, then use the browser's install command.
 
 | Device         | Browser          | Where to find it                                                                                      |
 | -------------- | ---------------- | ----------------------------------------------------------------------------------------------------- |
@@ -18,9 +18,9 @@ Open [Starlight Sleigh](https://tomastech.github.io/starlight-sleigh/) online, t
 | Mac            | Chrome           | Select the install icon in the address bar or **More → Cast, save, and share → Install page as app**. |
 | iPhone or iPad | Safari or Chrome | Tap **Share → Add to Home Screen**. Leave **Open as Web App** on if shown, then tap **Add**.          |
 
-Launch the installed app once while online and let the title screen load. Solo flight, the route and music then work offline while your device retains the game files. Friends boards and the teaser need a connection. The app can have its own saved scores and settings. Close all game windows and reopen online to pick up an update.
+Launch the installed app once while online and let the title screen load. Solo flight, the route and music then work offline while your device retains the game files. Friends boards, the teaser and the information pages need a connection. The app can have its own saved scores and settings. Close all game windows and reopen online to pick up an update.
 
-Share the game link to send friends straight to the starting line. The [teaser page](https://tomastech.github.io/starlight-sleigh/teaser.html) shows a vertical cut on tall screens and a landscape cut elsewhere. Both links include preview images.
+Share the game link to send friends straight to the starting line. The [teaser page](https://starlight-sleigh.tomas.tech/teaser.html) shows a vertical cut on tall screens and a landscape cut elsewhere. Both links include preview images.
 
 [Download the social kit](https://github.com/tomastech/starlight-sleigh/releases/latest/download/Starlight-Sleigh-Social.zip) for four video formats, matching covers, link cards, an avatar and ready-to-use captions. See the [format guide](SOCIAL.md) for dimensions and image descriptions.
 
@@ -37,6 +37,10 @@ The game's theme plays softly on the title screen, picks up speed as you fly and
 Watch the air curl under the hooves and along the sleigh runners. If you clip a gate, the struck part recoils and the team tumbles into snow. Press Space or tap the sky during the fall to retry as soon as the initial hit passes.
 
 Set out from Cagnes-sur-Mer on the French Riviera. Follow the red star on the globe as you fly through 20 stops across all seven continents. Pause to see the whole flight path, with the places you’ve passed connected in gold and the route ahead dotted. The journey continues across retries until you reload the game.
+
+Open **Flight passport** with the little book beside **How to play**. Each city earns one stamp when it appears on your flight map. Unlock **First stamp** at your first stop and **World tour** after visiting all 20. You can also check your passport on the Christmas podium.
+
+Stamps survive retries, reloads and the New Year reset. Each browser, standalone copy and iOS app keeps its own collection. Stamps never affect your score or go to Friends. If browser storage is blocked, new stamps last until you close or reload the page. Clearing the game's data removes the collection.
 
 The kittens take turns tossing a wrapped present into each chimney you clear. Look for a puff of gold as it disappears. Gifts leave your score unchanged. Reduced motion keeps the delivery at the chimney rim.
 
@@ -150,11 +154,13 @@ npm run check
 
 `npm run check` runs formatting, lint, type checks, tests, browser checks and privacy screening. `npm run test:browser` also runs the browser suite. Use `BROWSERS=chromium` to limit gameplay checks. Audio and layout use Chromium. Use `CAPTURE=1` to keep screenshots in `test-results/`.
 
-The browser suite uses temporary profiles and simulated dates. It saves a real PNG and intercepts the share call. The hosted journey runs under `/starlight-sleigh/` on loopback. With `CI=true`, Playwright keeps the same viewport sizes, sets the device scale factor to 0.5 and allows more time for software WebGL.
+The browser suite uses temporary profiles and simulated dates. It saves a real PNG and intercepts the share call. The hosted journey runs at the root of a loopback server. With `CI=true`, Playwright keeps the same viewport sizes, sets the device scale factor to 0.5 and allows more time for software WebGL.
 
 ## Search and link previews
 
-The web build generates canonical links, Open Graph and X cards, structured data for the game and video, and [a sitemap](https://tomastech.github.io/starlight-sleigh/sitemap.xml). The game page links to the teaser from **How to play**. Playing the game requires no video download.
+The web build generates canonical links, Open Graph and X cards, structured data for the game and video, and [a sitemap](https://starlight-sleigh.tomas.tech/sitemap.xml). Open **How to play** or **Final standings** to reach the trailer, support and privacy pages. The links open separately so you can return to your game. Playing requires no video download.
+
+The manifest keeps its existing install ID across site updates. The launch URL and scope resolve to the site root. The [information pages](scripts/information.mjs) share the [iPhone and iPad guidance](scripts/Information.json) with the native app.
 
 Edit [metadata.mjs](scripts/metadata.mjs) when changing the public address, install manifest or teaser details. Keep the trailing slash on the site URL. Update `mediaRevision` when replacing the shared artwork or video in [media](media/). The browser tests check both share pages with JavaScript disabled, the responsive player, Chromium installation requirements and offline play.
 
@@ -165,7 +171,7 @@ The hosted game registers a service worker on HTTPS or localhost. Each build has
 1. Run `npm run check` and `npm run package`. Review the source list, embedded assets, attribution and notices. The automated screen detects common private paths, email addresses and credentials. It verifies every approved image and video by SHA-256. Review changed media and metadata before updating their hashes in `scripts/public-files.mjs`.
 2. Extract `Starlight-Sleigh-Source.zip` into an empty directory. Repeat the install and build there. Compare `dist/` and `Starlight Sleigh.html` with the reviewed files.
 3. Confirm the root package version and public author identity. Inspect the staged files, including hidden configuration. Keep builds, raw captures, archives and caches out of source control.
-4. Select GitHub Actions as the Pages source. Run **Deploy to GitHub Pages** manually from `main` at the reviewed revision. The workflow reruns verification in Chromium and publishes the verified `dist/` directory. Check both share previews, teaser playback, flight and reload on the deployed site.
+4. Select GitHub Actions as the Pages source. After approval, run **Deploy to GitHub Pages** manually from `main`. The workflow reruns verification in Chromium and publishes the verified `dist/` at [starlight-sleigh.tomas.tech](https://starlight-sleigh.tomas.tech/). Check both share previews, teaser playback, flight, reload and the support and privacy links on the deployed site.
 5. After approval, tag the verified commit with `v<version>` from the root package. Create the release from that tag. Attach the standalone HTML, the source, web and social ZIPs and the landscape teaser. The verification and Pages workflows do not create tags.
 
 For other static hosting, extract `Starlight-Sleigh-Web.zip` and serve its contents together. Keep the relative links intact. To use your own canonical URLs, update the site address before rebuilding.

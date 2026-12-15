@@ -125,6 +125,21 @@
         <button class="round" id="pauseGame" data-label="pause">
           <svg><use href="#pause" /></svg>
         </button>
+        <button
+          class="round"
+          id="passport"
+          data-label="passport"
+          aria-haspopup="dialog"
+          aria-controls="modal"
+          hidden
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <rect x="4" y="2" width="16" height="20" rx="3" />
+            <circle cx="12" cy="10" r="4.3" />
+            <path d="M8 10h8M12 6q-3 4 0 8q3-4 0-8M9 18h6" stroke-width="1.3" />
+          </svg>
+          <span aria-hidden="true"></span>
+        </button>
         <button class="round" id="instructions" data-label="help">
           <svg><use href="#help" /></svg>
         </button>
@@ -222,6 +237,19 @@
         <button class="round" id="close" data-label="close">
           <svg><use href="#cross" /></svg>
         </button>
+        <section id="passportPage" hidden>
+          <h2 id="passportTitle" data-text="passport"></h2>
+          <div class="passportBook" tabindex="0" role="region" aria-labelledby="passportTitle">
+            <div class="subtitle" dir="ltr"><i></i><strong id="passportProgress"></strong><i></i></div>
+            <div id="passportTrack" aria-hidden="true"></div>
+            <p id="passportHint"></p>
+            <div class="awards">
+              <span id="firstStamp" role="img" data-text="firstStamp"></span>
+              <span id="worldTour" role="img" data-text="worldTour"></span>
+            </div>
+            <ol id="stamps" role="list"></ol>
+          </div>
+        </section>
         <section id="languagePage" hidden>
           <h2 id="languageTitle" data-text="language"></h2>
           <button id="automatic" aria-pressed="false">
@@ -257,6 +285,7 @@
               ></button>
             </form>
             <p id="privacy"></p>
+            %%SITE_LINKS%%
           </section>
           <section id="friendsBoard" hidden>
             <form id="friendForm">
@@ -314,7 +343,8 @@
           <p data-text="skim"></p>
           <p data-text="collect"></p>
           <p data-text="throws"></p>
-          <p><span data-text="season"></span> %%TEASER%%</p>
+          <p data-text="season"></p>
+          %%SITE_LINKS%%
           <button id="gotIt" class="primary" data-text="gotIt"></button>
         </section>
       </dialog>

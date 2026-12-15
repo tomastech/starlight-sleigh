@@ -1,4 +1,12 @@
 export default {
+  passport: 'Flugpass',
+  passportHint:
+    'Überfliege jedes Ziel für einen Stempel. Alle Stempel bleiben über die Saison hinaus auf diesem Gerät.',
+  collected: 'Gesammelt',
+  toVisit: 'Noch offen',
+  firstStamp: 'Erster Stempel',
+  worldTour: 'Weltreise',
+  passportSession: 'Kein Speicher verfügbar. Neue Stempel bleiben nur für diese Sitzung erhalten.',
   language: 'Sprache',
   auto: 'Browsersprache verwenden',
   languageSession: 'Die Sprache wurde nur für diese Sitzung geändert.',
@@ -90,6 +98,8 @@ export default {
   season:
     'Schaffst du es bis Weihnachten unter die besten drei? Vom 25. bis 31. Dezember kannst du dein Geschenk öffnen. Am 1. Januar beginnt die neue Saison.',
   teaser: 'Zum Trailer',
+  supportLink: 'Support',
+  privacyLink: 'Datenschutzerklärung',
   gotIt: 'Alles klar',
   loading: 'Dein Schlitten wird startklar gemacht…',
   webgl:

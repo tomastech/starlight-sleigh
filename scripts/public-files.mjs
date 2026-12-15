@@ -1,28 +1,31 @@
 import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { join, posix } from 'node:path'
+import { informationPaths } from './metadata.mjs'
 import { checkOutputPaths, escapeNotice, notices, standalone, webFiles, siteMedia } from './outputs.mjs'
 
 const reviewedMedia = new Map([
-  ['media/sleigh-192.png', '79928c4e8612d0ddb7104c4b106a22ebc301a100c32b1d6b6f82feab3981bcd2'],
-  ['media/sleigh-512.png', '6dba5e424370e3ea70ae08883119bd76b43e390ce41037c43313afb50cfb44bf'],
-  ['media/sleigh-apple.png', '4da79cc72ea892551bd53934dca2ae1861c5e184581a5eddb9c228c9e870b159'],
-  ['media/sleigh-maskable.png', '4c8898fe147242c35f50d63fcf2c99ee7c5c956db77870285b24ba60f891c0f2'],
+  ['media/sleigh-16.png', '8e7686eeb7034bfdcb9daee4a35abae5baebe7844a4ac9969e9887448853ac22'],
+  ['media/sleigh-32.png', '332bd1e6dbe75a6c02ebfa866f7c89bc75e1858a2030dc1e768a7ba08ff8e69f'],
+  ['media/sleigh-192.png', '22df7325f6c8a6d019bc863af7052d8adda9dc31a28c720958aa55af0acc2294'],
+  ['media/sleigh-512.png', 'ffb3ac3997f769d5985dc6af7308a4d687ef9bf75a1731214e35e7ddfe888be4'],
+  ['media/sleigh-apple.png', 'a049a841b09e8d189412d754b802fe5e7421de9564d24bcd18cd52bf2d61b507'],
+  ['media/sleigh-maskable.png', '7b6fc217f87b053dc987f2166f2057a7fca420d5c0353aa685cff246ad91296d'],
   ['media/sleigh-tall.jpg', '1f66c2395d7365a10714285ba24284104b05eaf481dcc34740240be454bd1e43'],
   ['media/sleigh-wide.jpg', '677962593e9c585033eebfc26cce4615f61aae06520ec017e7c243b284e94bbb'],
   [
     'media/Starlight-Sleigh-Feed.mp4',
-    '511b6ba464f38199e7d990705078cc9c9eb61c073358beab8bfacb6cb0a2f402',
+    '5eccbaa5963c1ac948fb3f3755311d8ef026ebcb93aefa1c3d990d8a79ea8ed1',
   ],
   [
     'media/Starlight-Sleigh-Square.mp4',
-    '86d8c06380980c0eb4260824a70fa44c9d8119c961b57a765c170c362fd9c302',
+    '64b905294677375b25fe5b3106e3e4b215514cfe21a53c1bd8d7fb22ce10521e',
   ],
   [
     'media/Starlight-Sleigh-Vertical.mp4',
-    '345c50fff150edc8700db3b84cf6572d4615c806c5472e07e5765f64d4645c02',
+    'ec37a40f73730e3d71314d7c1fe2ee678d3b2666159e70118ad7740509b79246',
   ],
-  ['media/Starlight-Sleigh.mp4', 'f426fbfee330b8fd355e62282c0acc2347974cc0a09a09c86b69eb0d38aeae7c'],
+  ['media/Starlight-Sleigh.mp4', '70e88556e340dc1f6caf5976638b6b9b35b5de9a0b94190a03adfba62a44a8f0'],
   [
     'media/starlight-sleigh-card.jpg',
     '2e3dd081ee6f15806488f6b22e6227663acdbda0aa0c9913acc22d97ddf3e591',
@@ -33,7 +36,7 @@ const reviewedMedia = new Map([
   ],
   [
     'media/starlight-sleigh-icon.png',
-    '79928c4e8612d0ddb7104c4b106a22ebc301a100c32b1d6b6f82feab3981bcd2',
+    '22df7325f6c8a6d019bc863af7052d8adda9dc31a28c720958aa55af0acc2294',
   ],
   [
     'media/starlight-sleigh-portrait.jpg',
@@ -52,6 +55,7 @@ const reviewedMedia = new Map([
 ])
 
 const rootFiles = [
+  'scripts/Information.json',
   ...reviewedMedia.keys(),
   '.agents/skills/verify-starlight/SKILL.md',
   '.github/workflows/pages.yml',
@@ -105,6 +109,10 @@ const signals = [
 ]
 
 export function screen(name, text) {
+  const support = ['hello', 'tomas.tech'].join('@')
+  if (name === 'scripts/Information.json') text = text.replace('"contact": "' + support + '"', '')
+  if (informationPaths.some((path) => name === path + '/index.html'))
+    text = text.replace('<a href="mailto:' + support + '">' + support + '</a>', '')
   if (text.includes('\0') || signals.some((pattern) => pattern.test(text))) {
     throw Error('Review possible private data in ' + name)
   }

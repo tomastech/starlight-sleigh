@@ -1,4 +1,12 @@
 export default {
+  passport: 'Passeport de vol',
+  passportHint:
+    'Survole chaque étape pour obtenir son tampon. Tes tampons restent sur cet appareil au fil des saisons.',
+  collected: 'Obtenu',
+  toVisit: 'À visiter',
+  firstStamp: 'Premier tampon',
+  worldTour: 'Tour du monde',
+  passportSession: 'Stockage indisponible. Les nouveaux tampons ne dureront que cette session.',
   language: 'Langue',
   auto: 'Langue du navigateur',
   languageSession: 'La langue a changé pour cette session uniquement.',
@@ -89,6 +97,8 @@ export default {
   season:
     'Vise le podium pour Noël. Ouvre ton cadeau du 25 au 31 décembre. Une nouvelle saison commence le 1er janvier.',
   teaser: 'Voir la bande-annonce',
+  supportLink: 'Assistance',
+  privacyLink: 'Politique de confidentialité',
   gotIt: 'Compris',
   loading: 'Préparation de ton traîneau…',
   webgl:

@@ -4,7 +4,8 @@ import { createLanguage, languagePicker, translatePage } from './language.js'
 import { createSound } from './sound.js'
 import { drawLogo } from './logo.js'
 import { friendsPanel, renderRows } from './friends.js'
-import { createWorld, createFlightMap } from '@sleigh/ui-kit-scene'
+import { createWorld, createFlightMap, route } from '@sleigh/ui-kit-scene'
+import { flightPassport } from './passport.js'
 
 export function startGame() {
   const $ = (id) => document.getElementById(id)
@@ -25,6 +26,7 @@ export function startGame() {
   const { t, city, country } = language
   translatePage(language)
   const sound = createSound(store, syncSound)
+  const passport = flightPassport({ $, language, store, route, dialog, host: window.sleighPassport })
   let now = calendar(new Date())
   let season = createSeason(store, now)
   let preview = false,
@@ -56,6 +58,7 @@ export function startGame() {
     game.dataset.mode = name
     state.age = 0
     paused = name === 'paused'
+    show('passport', name === 'title')
   }
   function notify(text) {
     label('notice', text)
@@ -196,11 +199,14 @@ export function startGame() {
     label('privacy', season.saved ? t('privacy') : t('storage'))
   }
   function dialog(page, local = false) {
-    for (const id of ['board', 'languagePage', 'helpPage']) show(id, id === page)
-    modal.setAttribute(
-      'aria-label',
-      t(page === 'board' ? 'leaders' : page === 'helpPage' ? 'help' : 'language'),
-    )
+    const titles = {
+      board: 'leaders',
+      helpPage: 'help',
+      languagePage: 'language',
+      passportPage: 'passport',
+    }
+    for (const id of Object.keys(titles)) show(id, id === page)
+    modal.setAttribute('aria-label', t(titles[page]))
     if (page === 'board') {
       populate()
       friends?.open(local)
@@ -229,6 +235,7 @@ export function startGame() {
     dragPoint = null
     inertia = state.yaw = 0
     show('celebrate', name === 'winners')
+    show('passport', name === 'winners' && !preview)
     show('giftAction', false)
     greeting()
     if (name === 'winners') {
@@ -314,6 +321,7 @@ export function startGame() {
       locality = place
       label('city', city(place))
       label('country', country(place))
+      passport.visit(place)
     }
     navigation.update(progress)
     $('passage').style.setProperty('--along', (progress % 1) * 100 + '%')
@@ -508,6 +516,7 @@ export function startGame() {
       soundtrack()
     })
     window.addEventListener('storage', (e) => {
+      if (e.key === null || e.key.startsWith('sleigh.passport.v1.')) passport.refresh()
       if (e.key === 'sleigh.season.' + now.year) {
         season = createSeason(store, now)
         label('record', season.best)

@@ -1,6 +1,7 @@
-const site = 'https://tomastech.github.io/starlight-sleigh/'
+export const site = 'https://starlight-sleigh.tomas.tech/'
+export const informationPaths = ['support', 'privacy']
 export const manifest = {
-  id: new URL(site).pathname,
+  id: '/starlight-sleigh/',
   name: 'Starlight Sleigh',
   short_name: 'Starlight',
   description:
@@ -37,7 +38,16 @@ export const manifest = {
     },
   ],
 }
-export const mediaRevision = '?v=1.4.1'
+export const mediaRevision = '?v=1.4.2'
+export const favicons = [16, 32].map((size) => ({
+  src: `sleigh-${size}.png`,
+  sizes: `${size}x${size}`,
+}))
+
+export function faviconLink({ src, sizes }) {
+  return `<link rel="icon" type="image/png" sizes="${sizes}" href="${src}">`
+}
+
 const image = site + 'starlight-sleigh-card.jpg' + mediaRevision
 const video = site + 'Starlight-Sleigh.mp4' + mediaRevision
 const alt =
@@ -81,6 +91,7 @@ export function metadata(page, friends = false) {
   }
   const { name, description, url } = item
   const title = page === 'teaser' ? name : 'Starlight Sleigh · Free Christmas Flying Game'
+  const icon = page === 'teaser' ? 'starlight-sleigh-icon.png' + mediaRevision : 'sleigh-192.png'
   const tags = {
     description,
     robots: 'max-image-preview:large, max-video-preview:-1',
@@ -110,21 +121,19 @@ export function metadata(page, friends = false) {
   return [
     `<title>${title}</title>`,
     `<link rel="canonical" href="${url}">`,
+    faviconLink({ src: icon, sizes: '192x192' }),
+    ...favicons.map(faviconLink),
+    '<link rel="apple-touch-icon" sizes="180x180" href="sleigh-apple.png">',
     ...(page === 'game'
       ? [
           '<link rel="manifest" href="manifest.webmanifest">',
-          '<link rel="icon" type="image/png" sizes="192x192" href="sleigh-192.png">',
-          '<link rel="apple-touch-icon" sizes="180x180" href="sleigh-apple.png">',
           `<meta name="application-name" content="${manifest.name}">`,
           `<meta name="apple-mobile-web-app-title" content="${manifest.short_name}">`,
           '<meta name="mobile-web-app-capable" content="yes">',
           '<meta name="apple-mobile-web-app-capable" content="yes">',
           '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
         ]
-      : [
-          `<link rel="icon" type="image/png" sizes="192x192" href="starlight-sleigh-icon.png${mediaRevision}">`,
-          '<link rel="apple-touch-icon" sizes="180x180" href="sleigh-apple.png">',
-        ]),
+      : []),
     ...Object.entries(tags).map(([key, value]) => {
       const field = key.startsWith('og:') ? 'property' : 'name'
       const text = String(value)
@@ -141,5 +150,6 @@ export const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${site}</loc></url>
   <url><loc>${teaser.url}</loc></url>
+${informationPaths.map((path) => '  <url><loc>' + site + path + '/</loc></url>').join('\n')}
 </urlset>
 `

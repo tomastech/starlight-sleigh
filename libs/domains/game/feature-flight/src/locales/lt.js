@@ -1,4 +1,12 @@
 export default {
+  passport: 'Skrydžio pasas',
+  passportHint:
+    'Praskrisk virš kiekvienos vietos ir gauk antspaudą. Antspaudai įrenginyje lieka ir kitą sezoną.',
+  collected: 'Surinkta',
+  toVisit: 'Aplankyti',
+  firstStamp: 'Pirmas antspaudas',
+  worldTour: 'Aplink pasaulį',
+  passportSession: 'Saugykla nepasiekiama. Nauji antspaudai liks tik šį seansą.',
   language: 'Kalba',
   auto: 'Naudoti naršyklės kalbą',
   languageSession: 'Kalba pakeista tik šiam seansui.',
@@ -89,6 +97,8 @@ export default {
   season:
     'Iki Kalėdų patek į geriausiųjų trejetuką. Dovaną galėsi atidaryti gruodžio 25–31 d. Sausio 1 d. prasidės naujas sezonas.',
   teaser: 'Žiūrėti anonsą',
+  supportLink: 'Pagalba',
+  privacyLink: 'Privatumo politika',
   gotIt: 'Supratau',
   loading: 'Ruošiame roges…',
   webgl:

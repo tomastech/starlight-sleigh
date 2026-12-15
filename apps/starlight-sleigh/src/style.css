@@ -160,6 +160,218 @@ button svg {
   border-radius: 999px;
   font-size: clamp(14px, 1.86vmin, 19px);
 }
+#passport {
+  position: relative;
+}
+#passport span {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  min-width: 20px;
+  border-radius: 12px;
+  background: linear-gradient(var(--cream), var(--gold));
+  box-shadow: 0 1px 4px var(--navy);
+  color: var(--navy);
+  font-size: 12px;
+  line-height: 20px;
+  text-shadow: none;
+}
+#passport span:empty {
+  display: none;
+}
+#modal:has(#passportPage:not([hidden])) {
+  --safe-x: max(env(safe-area-inset-left), env(safe-area-inset-right));
+  --safe-y: max(env(safe-area-inset-top), env(safe-area-inset-bottom));
+  width: min(94vw, 680px, 100vw - 2 * var(--safe-x));
+  max-width: none;
+  padding: 18px 14px;
+  overflow: hidden;
+}
+#passportPage {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(min(92dvh, 100dvh - 2 * var(--safe-y)) - 40px);
+  overflow-wrap: anywhere;
+}
+#passportTitle {
+  margin: 0 46px 8px;
+  font-size: clamp(26px, 5vmin, 43px);
+  text-wrap: balance;
+}
+.passportBook {
+  padding: 6px 6px 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-radius: 10px;
+  touch-action: pan-y;
+  font-size: clamp(14px, 1.9vmin, 16px);
+}
+.passportBook .subtitle {
+  margin: 0;
+  padding: 0;
+}
+#passportProgress {
+  font:
+    800 18px / 1.25 Nunito,
+    system-ui;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+#passportTrack {
+  display: flex;
+  gap: 4px;
+  max-width: 390px;
+  margin: 8px auto 12px;
+}
+#passportTrack i {
+  flex: 1;
+  height: 5px;
+  background: #fff5d52e;
+  border-radius: 4px;
+}
+#passportTrack .earned {
+  background: var(--gold);
+  box-shadow: 0 0 7px #ffae0055;
+}
+#passportHint {
+  max-width: 470px;
+  margin: auto;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.awards,
+.awards span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.awards {
+  flex-wrap: wrap;
+  margin: 12px auto 20px;
+}
+.awards span {
+  color: #c3cee7;
+  background: #0a0f2966;
+  border: 1px solid #c3cee755;
+  padding: 5px 12px;
+  border-radius: 18px;
+}
+.awards span::before {
+  content: '';
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px dashed currentColor;
+  flex: none;
+}
+.awards .earned {
+  border-color: var(--gold);
+  background: #f9bc541c;
+}
+.awards .earned::before,
+#stamps .earned div::after {
+  content: '✓';
+  color: var(--navy);
+  background: var(--gold);
+  border: 1px solid var(--cream);
+  font: 900 12px / 15px system-ui;
+}
+#stamps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(80px, 18%)), 1fr));
+  gap: 14px 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  line-height: 1.25;
+}
+#passportPage .earned {
+  color: var(--gold);
+}
+#stamps div {
+  position: relative;
+  width: min(100%, clamp(68px, 9.5vmin, 86px));
+  aspect-ratio: 1;
+  margin: 0 auto 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: #b6c7ea;
+  border-radius: 50%;
+  border: 2px dashed #fff5d575;
+  background: radial-gradient(ellipse at top, #344c78, var(--navy));
+  box-shadow:
+    inset 0 0 0 4px #0e193a,
+    inset 0 0 0 5px #fff5d53d;
+}
+#stamps svg {
+  width: 44%;
+  height: 44%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 2px #0a0f29aa);
+}
+#stamps b {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #fff5d5c9;
+}
+#stamps .earned div {
+  color: var(--cream);
+  border: 4px solid transparent;
+  background:
+    radial-gradient(ellipse at top, var(--tint, #159887), var(--navy)) padding-box,
+    repeating-conic-gradient(#e9a546, var(--cream) 8deg, #e9a546 15deg) border-box;
+  box-shadow:
+    0 0 12px #ffcc5359,
+    inset 0 0 0 3px #101733,
+    inset 0 0 0 4px var(--gold);
+}
+#stamps .earned b {
+  color: var(--gold);
+}
+#stamps li:is(:nth-child(2), :nth-child(5), :nth-child(8), :nth-child(13)) {
+  --tint: #2994d9;
+}
+#stamps li:is(:nth-child(3), :nth-child(6), :nth-child(12), :nth-child(17)) {
+  --tint: #8e63e0;
+}
+#stamps li:is(:nth-child(7), :nth-child(10), :nth-child(16), :nth-child(18)) {
+  --tint: #e32e5c;
+}
+#stamps li:is(:nth-child(9), :nth-child(11), :nth-child(19), :nth-child(20)) {
+  --tint: #f27033;
+}
+#stamps div::before,
+#stamps div::after {
+  position: absolute;
+  content: '';
+  inset-inline-end: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  background: var(--navy);
+  border: 1px solid #fff5d575;
+}
+#stamps li:not(.earned) div::after {
+  inset-inline-end: 2px;
+  bottom: 1px;
+  width: 6px;
+  height: 5px;
+  border: 2px solid var(--cream);
+  border-bottom-width: 6px;
+  border-radius: 6px 6px 2px 2px;
+}
+#stamps .earned div::after {
+  line-height: 20px;
+}
 #modal:has(#languagePage:not([hidden])) {
   width: min(94vw, 570px);
   padding: clamp(20px, 4vmin, 34px);
@@ -257,11 +469,18 @@ button svg {
   transform: translateX(-50%);
   text-align: center;
 }
+#brand h1 {
+  position: relative;
+  aspect-ratio: 4.7;
+}
 #logo {
-  display: block;
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
   width: 100%;
   height: auto;
-  aspect-ratio: 4.7;
+  pointer-events: none;
 }
 .subtitle,
 .eyebrow,
@@ -276,6 +495,7 @@ button svg {
     0 0 13px #090f36;
 }
 .subtitle {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -841,7 +1061,7 @@ h2 {
   user-select: text;
 }
 #profile button,
-#helpPage a {
+.gameLinks a {
   color: var(--gold);
 }
 #privacy,
@@ -949,6 +1169,43 @@ h2 {
 }
 #helpPage .primary {
   margin-top: 24px;
+}
+.gameLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 8px;
+  margin-top: 14px;
+  padding-block: 3px;
+  border-block: 1px solid #ffda7e54;
+  background: linear-gradient(90deg, transparent, #08112d80, transparent);
+  font-size: clamp(14px, 1.9vmin, 16px);
+}
+.gameLinks a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 6px;
+  border-radius: 9px;
+  text-underline-offset: 4px;
+  text-decoration-color: #ffda8699;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.gameLinks a:is(:hover, :focus-visible) {
+  color: var(--cream);
+  background: #ffda861a;
+  text-decoration-color: var(--gold);
+  outline-offset: 1px;
+}
+#helpPage .gameLinks + .primary {
+  margin-top: 16px;
+}
+#game:not([data-mode='finale']) #localBoard .gameLinks {
+  display: none;
 }
 #notice {
   position: absolute;
@@ -1233,7 +1490,7 @@ h2 {
 }
 @media (min-aspect-ratio: 11 / 10) and (max-width: 760px) {
   #brand {
-    top: 8%;
+    top: max(8%, 50px);
     width: min(62vw, 83vh);
   }
   #clock {
@@ -1257,6 +1514,12 @@ h2 {
     width: 67vw;
   }
 }
+@media (min-aspect-ratio: 3 / 2) and (max-width: 1100px) and (min-height: 541px) {
+  #brand {
+    top: 9.5%;
+    width: min(58vw, 92vh);
+  }
+}
 @media (max-height: 430px) and (orientation: landscape) {
   .subtitle {
     font-size: 11px;
@@ -1264,6 +1527,12 @@ h2 {
   }
   #start {
     font-size: 17px;
+  }
+}
+@media (max-width: 930px) and (max-height: 540px) and (orientation: landscape) {
+  #brand {
+    top: max(50px, calc(env(safe-area-inset-top) + 46px));
+    width: min(52vw, 100vh - 96px);
   }
 }
 @media (max-width: 555px) {
@@ -1391,6 +1660,20 @@ h2 {
   }
   #clock.long #watch {
     display: none;
+  }
+}
+@media (max-width: 440px) {
+  #game[data-mode='title'] #tools {
+    gap: 4px;
+  }
+  #game[data-mode='title'] #watch {
+    display: none;
+  }
+  #game[data-mode='title'] #clock {
+    font-size: clamp(12px, 3.8vw, 16px);
+  }
+  #game[data-mode='title'] .units span {
+    font-size: clamp(5.5px, 1.75vw, 7px);
   }
 }
 @media (max-height: 540px) and (orientation: landscape) {

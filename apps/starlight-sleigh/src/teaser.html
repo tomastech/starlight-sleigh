@@ -5,32 +5,16 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#0a0f29" />
     %%METADATA%%
+    <link rel="stylesheet" href="site.css" />
     <style>
-      %%FONTS%%
-    </style>
-    <style>
-      body {
-        margin: 0;
-        color: #fff5d5;
-        background:
-          radial-gradient(1px 1px at 17px 30px, #fff8, transparent) 0 0 / 71px 97px,
-          radial-gradient(1.5px 1.5px at 41px 82px, #ffebba99, transparent) 0 0 / 131px 163px,
-          radial-gradient(2px 2px at 12px 49px, #fff9, transparent) 0 0 / 241px 211px,
-          radial-gradient(ellipse at 60% 48%, #256764, transparent 70%),
-          linear-gradient(#060e21, #12293f 60%, #0a0f29);
-        font:
-          800 1rem/1.5 Nunito,
-          system-ui,
-          sans-serif;
-      }
       main {
         display: flex;
         flex-direction: column;
         justify-content: center;
         gap: clamp(20px, 3svh, 36px);
         box-sizing: border-box;
-        width: min(94%, 68rem, max(36rem, 130svh));
-        min-height: 100svh;
+        width: min(94%, 68rem, max(36rem, (100svh - 17rem) * 16 / 9));
+        min-height: calc(100svh - var(--nav-height));
         margin: auto;
         padding: 18px 0 24px;
       }
@@ -75,7 +59,7 @@
       }
       video.vertical {
         align-self: center;
-        width: min(100%, max(10rem, (100svh - 19rem) * 9 / 16));
+        width: min(100%, max(10rem, (100svh - 26rem) * 9 / 16));
         aspect-ratio: 9 / 16;
       }
       footer {
@@ -99,7 +83,7 @@
         color: #d3e6ee;
         text-wrap: balance;
       }
-      a {
+      footer a {
         white-space: nowrap;
         text-decoration: none;
         border: 3px solid #ffdc79;
@@ -115,7 +99,7 @@
           0 3px 0 #9e581c,
           0 0 26px #ffac3540;
       }
-      a:hover {
+      footer a:hover {
         filter: brightness(1.12);
       }
       :focus-visible {
@@ -166,6 +150,7 @@
     </style>
   </head>
   <body>
+    %%NAV%%
     <main>
       <header>
         <div>Starlight Sleigh <span>Gameplay teaser</span></div>

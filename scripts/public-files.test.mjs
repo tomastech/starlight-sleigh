@@ -62,6 +62,28 @@ test('source collection excludes captures and refuses unknown files or links', a
   await assert.rejects(collectSources(root), /unrecognized/)
 })
 
+test('only the approved support mailbox can appear in the contact field and page links', () => {
+  const file = 'scripts/Information.json'
+  const contact = ['hello', 'tomas.tech'].join('@')
+  const info = JSON.stringify({ contact }, null, 2)
+  screen(file, info)
+  for (const other of [
+    info + info,
+    contact,
+    info.replace('hello', 'other'),
+    info + ['name', 'example.com'].join('@'),
+  ])
+    assert.throws(() => screen(file, other), /possible private data/)
+  assert.throws(() => screen('README.md', info), /possible private data/)
+  const link = '<a href="mailto:' + contact + '">' + contact + '</a>'
+  for (const name of ['privacy/index.html', 'support/index.html']) {
+    screen(name, link)
+    assert.throws(() => screen(name, link + link), /possible private data/)
+    assert.throws(() => screen(name, link.replace('hello', 'other')), /possible private data/)
+  }
+  assert.throws(() => screen('index.html', link), /possible private data/)
+})
+
 test('locale modules are screened and the locale directory rejects other files', async (t) => {
   const root = await fixture(t)
   const path = 'libs/domains/game/feature-flight/src/locales'
@@ -81,6 +103,15 @@ test('a stale file or linked asset cannot enter the Pages artifact', async (t) =
   const dist = join(root, 'dist')
   await mkdir(dist)
   await writeFile(join(dist, 'index.html'), 'fixture')
+  const support = join(dist, 'support')
+  await mkdir(support)
+  await symlink('../index.html', join(support, 'index.html'))
+  await assert.rejects(checkOutputPaths(root), /Unexpected/)
+  await rm(join(support, 'index.html'))
+  await writeFile(join(support, 'index.html'), 'fixture')
+  await writeFile(join(support, 'notes.txt'), 'fixture')
+  await assert.rejects(checkOutputPaths(root), /Unexpected/)
+  await rm(join(support, 'notes.txt'))
   await checkOutputPaths(root)
   await writeFile(join(dist, 'notes.txt'), 'fixture')
   await assert.rejects(checkOutputPaths(root), /Unexpected/)

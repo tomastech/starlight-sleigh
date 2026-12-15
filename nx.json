@@ -39,6 +39,8 @@
         "{workspaceRoot}/scripts/build.mjs",
         { "env": "SLEIGH_PUBLISHABLE_KEY" },
         "{workspaceRoot}/scripts/metadata.mjs",
+        "{workspaceRoot}/scripts/information.mjs",
+        "{workspaceRoot}/scripts/Information.json",
         "{workspaceRoot}/media/*",
         "{workspaceRoot}/LICENSE",
         "{workspaceRoot}/tsconfig.base.json",

@@ -1,4 +1,12 @@
 export default {
+  passport: 'Paspor terbang',
+  passportHint:
+    'Terbang melintasi tiap lokasi untuk mendapat stempel. Stempel tersimpan di perangkat ini setiap musim.',
+  collected: 'Terkumpul',
+  toVisit: 'Belum dikunjungi',
+  firstStamp: 'Stempel pertama',
+  worldTour: 'Keliling dunia',
+  passportSession: 'Penyimpanan tidak tersedia. Stempel baru hanya bertahan selama sesi ini.',
   language: 'Bahasa',
   auto: 'Ikuti bahasa peramban',
   languageSession: 'Bahasa diubah hanya untuk sesi ini.',
@@ -89,6 +97,8 @@ export default {
   season:
     'Kejar posisi tiga besar sebelum Natal. Buka hadiahmu pada 25–31 Desember. Musim baru dimulai 1 Januari.',
   teaser: 'Tonton cuplikan',
+  supportLink: 'Dukungan',
+  privacyLink: 'Kebijakan privasi',
   gotIt: 'Mengerti',
   loading: 'Menyiapkan kereta luncurmu…',
   webgl:

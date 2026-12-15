@@ -1,4 +1,12 @@
 export default {
+  passport: 'Passaporto di volo',
+  passportHint:
+    'Sorvola ogni tappa per il suo timbro. I timbri restano sul dispositivo tra una stagione e l’altra.',
+  collected: 'Ottenuto',
+  toVisit: 'Da visitare',
+  firstStamp: 'Primo timbro',
+  worldTour: 'Giro del mondo',
+  passportSession: 'Memoria non disponibile. I nuovi timbri restano solo per questa sessione.',
   language: 'Lingua',
   auto: 'Usa la lingua del browser',
   languageSession: 'Lingua cambiata solo per questa sessione.',
@@ -89,6 +97,8 @@ export default {
   season:
     'Punta al podio entro Natale. Apri il tuo regalo dal 25 al 31 dicembre. La nuova stagione inizia il 1º gennaio.',
   teaser: 'Guarda il trailer',
+  supportLink: 'Assistenza',
+  privacyLink: 'Informativa sulla privacy',
   gotIt: 'Ho capito',
   loading: 'Prepariamo la tua slitta…',
   webgl:

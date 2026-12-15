@@ -1,4 +1,11 @@
 export default {
+  passport: 'フライトパスポート',
+  passportHint: '各地の上空を飛んでスタンプを集めよう。シーズンが変わってもこの端末に残ります。',
+  collected: '獲得済み',
+  toVisit: '未訪問',
+  firstStamp: '初スタンプ',
+  worldTour: '世界一周',
+  passportSession: '保存できません。新しいスタンプは今回のプレイ中のみ残ります。',
   language: '言語',
   auto: 'ブラウザの言語を使う',
   languageSession: '言語の変更は今回のプレイ中のみ有効です。',
@@ -89,6 +96,8 @@ export default {
   season:
     'クリスマスまでに3位以内を目指そう！ プレゼントを開けられるのは12月25日から31日まで。1月1日から新シーズンが始まります。',
   teaser: '予告編を見る',
+  supportLink: 'サポート',
+  privacyLink: 'プライバシーポリシー',
   gotIt: 'わかった',
   loading: 'そりを準備中…',
   webgl:

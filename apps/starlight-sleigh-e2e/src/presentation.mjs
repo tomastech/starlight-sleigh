@@ -14,15 +14,26 @@ async function checkImage(page, src, width, height) {
   assert.deepEqual(dimensions, [width, height])
 }
 
+async function checkFavicons(page, embedded = false) {
+  for (const size of [16, 32]) {
+    const file = 'sleigh-' + size + '.png'
+    const link = page.locator(`link[rel="icon"][type="image/png"][sizes="${size}x${size}"]`)
+    const src = await link.getAttribute('href')
+    if (embedded) {
+      const png = await readFile('media/' + file, 'base64')
+      assert.ok(src === 'data:image/png;base64,' + png, 'Unexpected embedded ' + file)
+    } else assert.equal(src, file)
+    await checkImage(page, src, size, size)
+  }
+}
+
 async function checkPreviews(browser) {
   const page = await browser.newPage({ javaScriptEnabled: false })
   await page.context().setOffline(true)
   const sitemap = await readFile('dist/sitemap.xml', 'utf8')
   const locations = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1])
-  const [base] = locations
-  assert.equal(new URL(base).protocol, 'https:')
-  assert.ok(base.endsWith('/'))
-  assert.deepEqual(locations, [base, base + 'teaser.html'])
+  const base = 'https://starlight-sleigh.tomas.tech/'
+  assert.deepEqual(locations, [base, base + 'teaser.html', base + 'support/', base + 'privacy/'])
   const content = async (key) => {
     const field = key.startsWith('og:') ? 'property' : 'name'
     return page.locator(`meta[${field}="${key}"]`).getAttribute('content')
@@ -31,6 +42,7 @@ async function checkPreviews(browser) {
   for (const file of ['index.html', 'teaser.html']) {
     const url = file === 'index.html' ? base : base + file
     await page.goto(pathToFileURL(resolve('dist', file)).href)
+    await checkFavicons(page)
     assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), url)
     assert.equal(await content('og:url'), url)
     assert.equal(await content('og:image:width'), '1200')
@@ -67,6 +79,8 @@ async function checkPreviews(browser) {
   const poster = await video.getAttribute('poster')
   assert.equal(poster, 'starlight-sleigh.jpg' + revision)
   await checkImage(page, poster, 1920, 1080)
+  await page.goto(pathToFileURL(resolve('Starlight Sleigh.html')).href)
+  await checkFavicons(page, true)
   await page.close()
 
   const playerPage = await browser.newPage({ offline: true, viewport: { width: 390, height: 844 } })
@@ -136,7 +150,12 @@ async function checkLanguages(browser) {
   await page.tap('#language')
   await page.tap('#languageList [lang="ar"]')
   assert.equal(await page.getAttribute('html', 'dir'), 'rtl')
+  await page.tap('#passport')
+  assert.equal(await page.textContent('#passportTitle'), 'جواز الرحلات')
+  assert.equal(await page.textContent('#stamps li:first-child span'), 'كاني سور مير')
+  await page.tap('#close')
   await page.tap('#preview')
+  assert.ok(await page.locator('#passport').isHidden())
   assert.equal(await page.innerText('#greeting h2'), 'ميلاد مجيد!')
   await page.tap('#language')
   await page.tap('#automatic')
@@ -192,6 +211,7 @@ try {
     [320, 568],
     [360, 740],
     [390, 844],
+    [596, 1100],
     [568, 320],
     [667, 375],
     [844, 390],
