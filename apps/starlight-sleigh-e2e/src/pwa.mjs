@@ -2,15 +2,17 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
 export async function checkInstall(host, season, checks = {}) {
+  const ci = process.env.CI === 'true'
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     args: ['--enable-unsafe-swiftshader'],
+    deviceScaleFactor: ci ? 0.5 : 1,
     hasTouch: true,
     viewport: { width: 1080, height: 640 },
   })
   try {
     const page = context.pages()[0]
-    if (process.env.CI === 'true') context.setDefaultTimeout(90000)
+    if (ci) context.setDefaultTimeout(90000)
     const errors = []
     context.on('weberror', (failure) => errors.push(failure.error().message))
     await context.route(/^https?:/, (route) => {
@@ -93,6 +95,7 @@ async function checkApp(page, host, checks) {
   await context.setOffline(true)
   try {
     const fresh = await context.newPage()
+    await page.close()
     const launch = await fresh.goto(start.href)
     assert.ok(launch.fromServiceWorker())
     for (const size of [16, 32]) {
@@ -111,7 +114,6 @@ async function checkApp(page, host, checks) {
     assert.ok(again.fromServiceWorker())
     await fresh.waitForSelector('#game[data-mode="title"]')
     assert.equal(await fresh.textContent('#passport span'), '1')
-    await fresh.close()
   } finally {
     await context.setOffline(false)
   }
