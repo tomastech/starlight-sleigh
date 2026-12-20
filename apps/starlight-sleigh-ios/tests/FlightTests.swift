@@ -77,14 +77,23 @@ final class FlightTests: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
     defer { XCUIDevice.shared.orientation = .portrait }
     let app = XCUIApplication()
-    app.launchArguments = ["-flight-test", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = [
+      "-flight-test", "-pause-test", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+    ]
     app.launch()
     let game = app.webViews.firstMatch
     let start = game.buttons["Tap to Fly"]
     XCTAssertTrue(start.waitForExistence(timeout: 30))
     XCTAssertTrue(start.isHittable)
+    let pause = game.buttons["Pause"].firstMatch
+    let takeoff = ContinuousClock.now
     start.tap()
-    game.buttons["Pause"].tap()
+    guard pause.waitForExistence(timeout: 5) else {
+      let buttons = game.buttons.allElementsBoundByIndex.map(\.label)
+      XCTFail("Pause missing \(takeoff.duration(to: .now)) after takeoff tap. Buttons \(buttons)")
+      return
+    }
+    pause.tap()
     let resume = game.buttons["Resume"]
     XCTAssertTrue(resume.waitForExistence(timeout: 5))
     XCUIDevice.shared.orientation = .landscapeLeft

@@ -62,6 +62,8 @@ const rootFiles = [
   'scripts/Information.json',
   ...reviewedMedia.keys(),
   '.agents/skills/verify-starlight/SKILL.md',
+  '.github/reuse.py',
+  '.github/test_reuse.py',
   '.github/workflows/pages.yml',
   '.github/workflows/verify.yml',
   '.gitignore',

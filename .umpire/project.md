@@ -45,17 +45,14 @@ The full checkout also provides the following iOS paths. Simulator and Swift che
 
 ### Resolve a shortcut with Umpire
 
-Select the actual comparison commit in `BASE`. Use the installed plugin and its Bun runtime. Umpire 1.0 accepts 40 hex characters. In a SHA-256 repository let Git find the unique abbreviation and verify it resolves to the same commit. For the web control, supply the origin of this checkout's preview.
+Select the actual comparison commit in `BASE`. With Umpire 1.1.1 or later, pass the full commit ID (40 characters for SHA-1 or 64 for SHA-256). For the web control, supply the origin of this checkout's preview.
 
 ```sh
 full=$(git rev-parse --verify --end-of-options "${BASE:?select a comparison commit}^{commit}") &&
-short=$(git rev-parse --short=40 --verify "$full") &&
-test "${#short}" -eq 40 &&
-test "$(git rev-parse --verify "$short^{commit}")" = "$full" &&
-bun "$UMPIRE_PLUGIN_ROOT/runtime/cli.js" fast-path --root "$PWD" --base "$short" --id rules
+bun "$UMPIRE_PLUGIN_ROOT/runtime/cli.js" fast-path --root "$PWD" --base "$full" --id rules
 ```
 
-For another entry, replace `--id rules` with its filename stem. For the start control use `--control "Tap to Fly" --feature Flight --environment chromium --origin "$ORIGIN"` instead. A focused result supplies instructions. Execute them and collect fresh observations. A fallback, an unavailable base or a stale fixture calls for the broader checks and the indicated review. Use quick checks for feedback while those run. The resolver includes uncommitted changes. Preserve Umpire's canonical JSON formatting and keep the path list, privacy checks and drivers in sync.
+For another entry, replace `--id rules` with its filename stem. For the start control use `--control "Tap to Fly" --feature Flight --environment chromium --origin "$ORIGIN"` instead. A focused result supplies instructions. Execute them and collect fresh observations. A fallback, an unavailable base or a stale fixture calls for the broader checks and the indicated review. Use quick checks during editing when the result can change the next edit. Before final verification, check which assertions the required suite already covers. The resolver includes uncommitted changes. Preserve Umpire's canonical JSON formatting and keep the path list, privacy checks and drivers in sync.
 
 ### Reproduce a flight
 
@@ -87,6 +84,20 @@ Use the [private iPhone preview](../README.md#preview-privately-on-an-iphone) on
 For release preparation, follow `apps/starlight-sleigh-ios/AppStore.md` in the full checkout. Run `starlight-sleigh-ios:device-check` for the unsigned archive and `node apps/starlight-sleigh-ios/tests/store-check.mjs` for metadata. Compare both offline information routes with the public pages before submission. Keep simulator evidence separate from hardware, signing, TestFlight and publishing approvals.
 
 On macOS, use `npx --no-install nx run starlight-sleigh-ios:ui-test` to exercise the bundled game in an iOS simulator. Use `npx --no-install nx run starlight-sleigh-ios:play` for visual review. Both targets depend on the web build. Verify the standalone resource, launch, pause, rotation, landing and retry. Keep simulator results in the ignored build directory. The simulator targets exclude device signing, provisioning and distribution.
+
+For source publication, inspect outgoing files before long checks. `native-check` covers the `ios` quick check, Game Center rules and Swift progress checks. It does not cover the journal and treasure unit tests in `career`. Keep store and hardware checks scoped to the requested work.
+
+Use one runner per simulator across checkouts. Select it with `SLEIGH_SIMULATOR` and keep its derived data separate. After cancellation, wait for the runner and its children to exit. Preserve the first `.xcresult`, visible controls and elapsed time. After correcting an identified setup problem, retry only the failed case once. To repeat the flight case on the same revision and simulator, run the following command from the repository root.
+
+```sh
+xcodebuild -project apps/starlight-sleigh-ios/StarlightSleigh.xcodeproj \
+  -scheme StarlightSleigh -configuration Debug -derivedDataPath .nx/sleigh-ios \
+  -destination "platform=iOS Simulator,id=${SLEIGH_SIMULATOR:?select a simulator}" \
+  CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO \
+  -only-testing:FlightTests/FlightTests/testFlight test
+```
+
+In this test, the debug simulator clock holds the first flight after 100 ms until XCTest taps Pause. Launch, Resume, landing and retry use normal frame timing.
 
 Use `npx --no-install nx run starlight-sleigh-ios:parity` for the [two recorded flights and seasonal checks](../README.md#compare-ios-with-the-web-game). Use a 402 × 874 point iPhone simulator. Check the traces and both `comparison.png` sheets under `.nx/sleigh-parity/`. Review newly recorded expectations against the unmodified web game. Keep reports and captures local.
 

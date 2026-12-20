@@ -82,6 +82,21 @@ private struct SleighView: UIViewRepresentable {
             ? "\ndocument.fonts.load = () => new Promise(() => {})"
             : "\ndocument.fonts.load = () => Promise.reject(new Error('Fixture'))"
         }
+        if arguments.contains("-pause-test") {
+          clock += """
+
+            window.addEventListener('DOMContentLoaded',()=>{
+              const paint = window.requestAnimationFrame
+              document.getElementById('start').addEventListener('click',()=>{
+                const holdAt = performance.now() + 100
+                window.requestAnimationFrame = draw => paint.call(window, ms => draw(Math.min(ms, holdAt)))
+              }, {once: true})
+              document.getElementById('pauseGame').addEventListener('click',()=>{
+                window.requestAnimationFrame = paint
+              }, {once: true})
+            })
+            """
+        }
         if arguments.contains("-route-test") {
           clock += """
 
