@@ -1,0 +1,23 @@
+{
+  "id": "friends",
+  "component": "libs/domains/game/data-access",
+  "trigger": "Check browser Friends membership, limits, retries, score updates or migration behavior.",
+  "steps": [
+    "Run npm run fast -- friends. It uses the local database fixture and synthetic members.",
+    "For the QR and two-browser journey, run BROWSERS=chromium npm run e2e."
+  ],
+  "expected": "Board logic and database assertions pass locally. The browser journey decodes the invitation, persists the score and removes the last player.",
+  "fallbackOn": {
+    "paths": [
+      "package-lock.json",
+      "nx.json",
+      "scripts/fast.mjs",
+      "supabase",
+      "scripts/serve.mjs",
+      "scripts/friends-fixture.mjs",
+      "libs/domains/game/feature-flight/src/friends.js"
+    ]
+  },
+  "reviewOnFallback": "Can one player change another player’s score or leave unwanted membership data behind?",
+  "fallback": "Run npm run check and verify both distributions. Use the two-browser fixture and independent review before any migration or real sharing."
+}

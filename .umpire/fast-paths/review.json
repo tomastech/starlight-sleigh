@@ -1,0 +1,29 @@
+{
+  "id": "review",
+  "component": "apps/starlight-sleigh-ios",
+  "trigger": "Prepare a local unsigned release archive or fresh iPhone and iPad review materials.",
+  "steps": [
+    "Run npx --no-install nx run starlight-sleigh-ios:device-check on macOS. Match the bundled HTML to the web build.",
+    "Run npx --no-install nx run starlight-sleigh-ios:candidate for the Game Center edition. Confirm GameKit is linked only in this archive.",
+    "Use the store-shots.mjs and store-check.mjs --kit commands in apps/starlight-sleigh-ios/AppStore.md with new private output directories. Inspect screenshots and verify SHA256SUMS."
+  ],
+  "expected": "Both unsigned ARM64 archives match the same web build. The 18 medals and seasonal Game Center metadata match the app. Captures and release evidence stay local.",
+  "fallbackOn": {
+    "paths": [
+      "package-lock.json",
+      "nx.json",
+      "scripts/fast.mjs",
+      "apps/starlight-sleigh-ios/StarlightSleigh.xcodeproj",
+      "apps/starlight-sleigh-ios/tests/device-preview.mjs",
+      "apps/starlight-sleigh-ios/tests/device-build.mjs",
+      "apps/starlight-sleigh-ios/GameCenter.json",
+      "apps/starlight-sleigh-ios/GameCenter.xcconfig",
+      "apps/starlight-sleigh-ios/GameCenter.entitlements",
+      "apps/starlight-sleigh-ios/tests/store-check.mjs",
+      "scripts/public-files.mjs",
+      "scripts/Information.json"
+    ]
+  },
+  "reviewOnFallback": "Does each build contain only the intended resources, permissions and privacy disclosures?",
+  "fallback": "Run npm run check and verify both distributions. Review the privacy manifest, actual entitlements, store metadata and isolated simulator rehearsal before the separately authorized device stage."
+}

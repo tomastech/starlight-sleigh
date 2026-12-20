@@ -1,0 +1,25 @@
+{
+  "id": "ios",
+  "component": "apps/starlight-sleigh-ios",
+  "trigger": "Check first-flight setup, the first coal hit, treasure unlock or a changed iOS bridge.",
+  "steps": [
+    "Run npm run fast -- ios with WebKit and Chromium installed. Inspect any WebGL shader errors.",
+    "Use npm run fast -- detail bench to separate visible changes from callback timing."
+  ],
+  "expected": "No new shader program at takeoff or coal impact. Recovery keeps the score. The foreground stays at 1170 × 2532 under slow frames. A treasure is reachable on flight 11.",
+  "fallbackOn": {
+    "paths": [
+      "package-lock.json",
+      "nx.json",
+      "scripts/fast.mjs",
+      "apps/starlight-sleigh-ios/src/NativeGame.swift",
+      "apps/starlight-sleigh-ios/src/ProgressStore.swift",
+      "apps/starlight-sleigh-ios/tests/native.mjs",
+      "apps/starlight-sleigh-ios/tests/tapes.json",
+      "scripts/build.mjs",
+      "scripts/outputs.mjs"
+    ]
+  },
+  "reviewOnFallback": "Can stale sessions, guest data, untrusted messages or a canceled share cross the native boundary?",
+  "fallback": "Run npx --no-install nx run starlight-sleigh-ios:native-check and npx --no-install nx run starlight-sleigh-ios:parity. Run the simulator UI tests on phone and tablet. Use hardware for latency or interruptions."
+}

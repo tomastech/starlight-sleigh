@@ -59,7 +59,11 @@ async function checkGameLinks(page, section) {
 }
 
 async function checkSite(page, host) {
+  await ready(page)
+  await page.click('#instructions')
+  assert.doesNotMatch(await page.textContent('#modal'), /%%[A-Z_]+%%/)
   const home = await page.locator('link[rel="canonical"]').getAttribute('href')
+  assert.equal(home, 'https://starlight-sleigh.tomas.tech/')
   const links = await checkGameLinks(page, '#helpPage')
   const linked = await page.context().newPage()
   try {
@@ -68,6 +72,7 @@ async function checkSite(page, host) {
       assert.equal(url, host + path)
       const response = await linked.goto(url)
       assert.equal(response.status(), 200)
+      assert.equal(response.fromServiceWorker(), false, path + ' should stay outside the game cache')
       assert.equal(linked.url(), url)
       assert.equal(await linked.locator('link[rel="canonical"]').getAttribute('href'), home + path)
       const nav = linked.locator('nav.siteNav a:visible')
@@ -89,14 +94,37 @@ async function checkSite(page, host) {
   } finally {
     await linked.close()
   }
+  await page.click('#gotIt')
+  assert.equal(await page.textContent('#passport span'), '')
+  await page.click('#leaders')
+  assert.equal(await page.locator('.row').count(), 10)
+  assert.ok(await page.locator('#localBoard .gameLinks').isHidden())
+  await page.fill('#name', 'Star Pilot')
+  await page.click('#profile button')
+  await page.click('#close')
+  await page.reload()
+  await ready(page)
+  await checkPilot(page)
 }
 
-export async function play(name, host) {
+async function checkPilot(page) {
+  await page.click('#leaders')
+  assert.match(await page.locator('.row.me').textContent(), /Star Pilot/)
+  await page.click('#close')
+}
+
+export function playSite(host) {
+  return checkInstall(host, season, { online: checkSite, offline: checkPilot })
+}
+
+export async function play(name, host, offlineCheck) {
   const browserType = { chromium, webkit, firefox }[name]
   const ff = browserType === firefox
   const dir = ff ? await mkdtemp(tmpdir() + '/sleigh-firefox-') : null
   const opts = {
-    viewport: { width: 1280, height: 760 },
+    viewport: offlineCheck ? { width: 320, height: 568 } : { width: 1280, height: 760 },
+    hasTouch: !!offlineCheck,
+    isMobile: !!offlineCheck && !ff,
     deviceScaleFactor: ci ? 0.5 : 1,
     acceptDownloads: true,
   }
@@ -124,7 +152,7 @@ export async function play(name, host) {
     }
     const external = []
     const localOnly = async (route) => {
-      if (route.request().url().startsWith(host)) return route.continue()
+      if (host && route.request().url().startsWith(host)) return route.continue()
       external.push(route.request().resourceType())
       await route.abort()
     }
@@ -143,7 +171,10 @@ export async function play(name, host) {
     page.setDefaultTimeout(ci ? 90000 : 12000)
     const click = (selector) => page.click('#' + selector)
     const title = page.locator('#game')
-    await date(page, season)
+    if (offlineCheck) {
+      await page.clock.install({ time: new Date(season.getTime() - 1000) })
+      await page.clock.pauseAt(season)
+    } else await date(page, season)
     await context.setOffline(true)
     await page.goto(local)
     await ready(page)
@@ -168,7 +199,13 @@ export async function play(name, host) {
     })
     assert.deepEqual(shadow, { painted: true, clipped: false }, 'Logo shadow must fade before the edge')
     assert.equal(await page.locator('.digits b').first().textContent(), '11')
-    await shot(page, name + '-offline')
+    await shot(page, name + (offlineCheck ? '-compact' : '-offline'))
+    if (offlineCheck) {
+      await offlineCheck(page)
+      assert.deepEqual(errors, [])
+      assert.deepEqual(external, [])
+      return
+    }
     await page.press('#passport', 'Enter')
     assert.equal(await page.textContent('#passportProgress'), '0 / 20')
     assert.equal(await page.locator('#stamps li').count(), 20)
@@ -214,23 +251,7 @@ export async function play(name, host) {
     )
     await context.setOffline(false)
     await page.goto(host)
-    await ready(page)
-    await click('instructions')
-    assert.doesNotMatch(await page.textContent('#modal'), /%%[A-Z_]+%%/)
     await checkSite(page, host)
-    await click('gotIt')
-    assert.equal(await page.textContent('#passport span'), '')
-    await click('leaders')
-    assert.equal(await page.locator('.row').count(), 10)
-    assert.ok(await page.locator('#localBoard .gameLinks').isHidden())
-    await page.fill('#name', 'Star Pilot')
-    await page.click('#profile button')
-    await click('close')
-    await page.reload()
-    await ready(page)
-    await click('leaders')
-    assert.match(await page.locator('.row.me').textContent(), /Star Pilot/)
-    await click('close')
     if (browserType === chromium) {
       const flight = await fly(page)
       console.error('Live keyboard flight', flight)
@@ -365,7 +386,7 @@ export async function play(name, host) {
     console.error(name, 'touch play, pause, retry and orientation change passed')
     if (browserType === chromium) {
       await mobile.close()
-      await checkInstall(host)
+      await checkInstall(host, season)
       await playFriends(browser, host, { fly, season, shot })
     }
   } finally {

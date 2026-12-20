@@ -1,0 +1,191 @@
+{
+  "locale": "en-US",
+  "leaderboard": {
+    "type": "Classic",
+    "format": "Integer",
+    "order": "High to Low",
+    "submission": "Best Score",
+    "minimum": 1,
+    "maximum": 999999,
+    "singular": "point",
+    "plural": "points"
+  },
+  "seasons": [
+    {
+      "year": 2026,
+      "leaderboard": {
+        "id": "sleigh.best.2026",
+        "name": "Best Flight 2026",
+        "description": "Set your highest score in a single ranked flight during the 2026 season."
+      },
+      "challenge": {
+        "id": "sleigh.challenge.2026",
+        "name": "Sleigh Sprint 2026",
+        "description": "Beat your friends’ best flight before time runs out. Ranked flights count through December 24.",
+        "repeatable": true
+      }
+    },
+    {
+      "year": 2027,
+      "leaderboard": {
+        "id": "sleigh.best.2027",
+        "name": "Best Flight 2027",
+        "description": "Set your highest score in a single ranked flight during the 2027 season."
+      },
+      "challenge": {
+        "id": "sleigh.challenge.2027",
+        "name": "Sleigh Sprint 2027",
+        "description": "Beat your friends’ best flight before time runs out. Ranked flights count through December 24.",
+        "repeatable": true
+      }
+    }
+  ],
+  "hidden": false,
+  "repeatable": false,
+  "achievements": [
+    {
+      "id": "sleigh.stamp",
+      "name": "First stamp",
+      "points": 10,
+      "before": "Visit one destination.",
+      "earned": "You stamped your passport for the first time.",
+      "goal": 1
+    },
+    {
+      "id": "sleigh.tour",
+      "name": "World tour",
+      "points": 80,
+      "before": "Visit all 20 destinations.",
+      "earned": "You visited every stop on the route.",
+      "goal": 20
+    },
+    {
+      "id": "sleigh.firstTen",
+      "name": "Cleared for treasure",
+      "points": 30,
+      "before": "Finish 10 flights to open the treasure hunt.",
+      "earned": "Ten flights down. Look for gold at your next stop.",
+      "goal": 10
+    },
+    {
+      "id": "sleigh.veteran",
+      "name": "Frequent flyer",
+      "points": 80,
+      "before": "Finish 100 flights.",
+      "earned": "You finished 100 flights.",
+      "goal": 100
+    },
+    {
+      "id": "sleigh.skim",
+      "name": "Snow surfer",
+      "points": 25,
+      "before": "Skim the snow and climb back up.",
+      "earned": "You skimmed the snow and climbed clear.",
+      "goal": 1
+    },
+    {
+      "id": "sleigh.slalom",
+      "name": "Slalom star",
+      "points": 40,
+      "before": "Clear 3 close calls in one flight.",
+      "earned": "You slipped through three tight gaps in a single flight.",
+      "goal": 3
+    },
+    {
+      "id": "sleigh.precision",
+      "name": "Thread the needle",
+      "points": 60,
+      "before": "Clear 25 close calls.",
+      "earned": "You made it through 25 close calls.",
+      "goal": 25
+    },
+    {
+      "id": "sleigh.coal",
+      "name": "Clean getaway",
+      "points": 25,
+      "before": "Dodge a thrown lump of coal.",
+      "earned": "You dodged a lump of coal in flight.",
+      "goal": 1
+    },
+    {
+      "id": "sleigh.collector",
+      "name": "Full stocking",
+      "points": 50,
+      "before": "Collect all five gate items and a candy cane.",
+      "earned": "You caught all five gate items and a candy cane.",
+      "goal": 6
+    },
+    {
+      "id": "sleigh.streak",
+      "name": "On a roll",
+      "points": 25,
+      "before": "Collect 6 gate items in a row.",
+      "earned": "You caught six gate items in a row.",
+      "goal": 6
+    },
+    {
+      "id": "sleigh.dozen",
+      "name": "Perfect dozen",
+      "points": 60,
+      "before": "Collect 12 gate items in a row.",
+      "earned": "You caught twelve gate items without a miss.",
+      "goal": 12
+    },
+    {
+      "id": "sleigh.surge",
+      "name": "Starlight power",
+      "points": 50,
+      "before": "Trigger 10 Surges.",
+      "earned": "You lit up the sky with ten Starlight Surges.",
+      "goal": 10
+    },
+    {
+      "id": "sleigh.century",
+      "name": "Century",
+      "points": 35,
+      "before": "Score 100 in one flight.",
+      "earned": "You scored 100 points in one flight.",
+      "goal": 100
+    },
+    {
+      "id": "sleigh.record",
+      "name": "Pole position",
+      "points": 75,
+      "before": "Score 250 in one flight.",
+      "earned": "You scored 250 points in one flight.",
+      "goal": 250
+    },
+    {
+      "id": "sleigh.thousand",
+      "name": "Four figures",
+      "points": 60,
+      "before": "Score 1,000 across all flights.",
+      "earned": "Your flights earned a total of 1,000 points.",
+      "goal": 1000
+    },
+    {
+      "id": "sleigh.level",
+      "name": "Captain",
+      "points": 65,
+      "before": "Reach pilot level 10.",
+      "earned": "You reached pilot level 10.",
+      "goal": 10
+    },
+    {
+      "id": "sleigh.finder",
+      "name": "Treasure seeker",
+      "points": 50,
+      "before": "Catch one destination treasure.",
+      "earned": "You caught your first destination treasure.",
+      "goal": 1
+    },
+    {
+      "id": "sleigh.vault",
+      "name": "Around the world",
+      "points": 100,
+      "before": "Find all 20 treasures.",
+      "earned": "You found all 20 treasures on the world tour.",
+      "goal": 20
+    }
+  ]
+}

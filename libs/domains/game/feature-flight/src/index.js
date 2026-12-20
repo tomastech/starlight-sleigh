@@ -6,6 +6,9 @@ import { drawLogo } from './logo.js'
 import { friendsPanel, renderRows } from './friends.js'
 import { createWorld, createFlightMap, route } from '@sleigh/ui-kit-scene'
 import { flightPassport } from './passport.js'
+import { destinationAward } from './destination-award.js'
+import { flightJournal } from './journal.js'
+import { createTreasures } from './treasures.js'
 
 export function startGame() {
   const $ = (id) => document.getElementById(id)
@@ -27,6 +30,7 @@ export function startGame() {
   translatePage(language)
   const sound = createSound(store, syncSound)
   const passport = flightPassport({ $, language, store, route, dialog, host: window.sleighPassport })
+  const award = destinationAward({ $, language, route, sound })
   let now = calendar(new Date())
   let season = createSeason(store, now)
   let preview = false,
@@ -43,6 +47,9 @@ export function startGame() {
   let noticeTimer, feedbackTimer, friends
   const state = { mode: 'title', stage: 'winners', age: 0, giftAge: -1, yaw: 0, rows: [], result: null }
   const flight = new Flight(event)
+  const journal = window.sleighPilot && flightJournal(window.sleighPilot)
+  let treasures
+  let flightNumber = 0
   const effect = $('visitorEffect')
   state.flight = flight
   function on(id, callback) {
@@ -53,6 +60,10 @@ export function startGame() {
     })
   }
   function mode(name) {
+    if (name !== 'run') {
+      treasures?.hide()
+      award.hide()
+    }
     game.toggleAttribute('data-landing', name === 'crash' && !!flight.impact)
     state.mode = name
     game.dataset.mode = name
@@ -96,6 +107,22 @@ export function startGame() {
       return
     }
     flight.reset()
+    flightNumber++
+    locality = null
+    journal?.start()
+    if (journal?.unlocked) {
+      treasures ??= createTreasures({
+        game,
+        world,
+        flight,
+        collected: journal.treasures,
+        onCollect(index, glyph, contact) {
+          journal.collect(index)
+          award.show('treasure', index, glyph, journal.treasures.size, world.treasureBurst(contact))
+        },
+      })
+      treasures.reset()
+    }
     world.event('reset', flight)
     acc = 0
     effect.hidden = true
@@ -120,6 +147,7 @@ export function startGame() {
     feedbackTimer = setTimeout(() => ($('message').style.opacity = 0), 740)
   }
   function event(action, g, points) {
+    journal?.event(action, g, flight)
     if (action !== 'crash' || flight.impact)
       sound.play(action, action === 'collect' ? g.pickup : flight.impact?.kind)
     world.event(action, flight, g, points)
@@ -157,6 +185,7 @@ export function startGame() {
     )
   }
   function submitFlight() {
+    journal?.finish(flight)
     friends?.submit(flight.score)
     return season.submit(flight.score)
   }
@@ -282,6 +311,7 @@ export function startGame() {
       const slowed = modifier?.kind === 'coal' && !modifier.recovery
       while (acc >= 1 / 120 && !flight.crashed) {
         flight.step(1 / 120, world.scale)
+        journal?.step(flight)
         acc -= 1 / 120
       }
       if (surge && !flight.surge) updateScore()
@@ -317,11 +347,16 @@ export function startGame() {
   }
   function navigate({ progress, from, to, blend }) {
     const place = blend < 0.5 ? from : to
+    journal?.visit(route.indexOf(place))
     if (locality !== place) {
       locality = place
       label('city', city(place))
       label('country', country(place))
-      passport.visit(place)
+      const current = flightNumber
+      passport.visit(place).then((stamp) => {
+        if (stamp && state.mode === 'run' && current === flightNumber && locality === place)
+          award.show('stamp', route.indexOf(place), stamp.glyph, stamp.count)
+      })
     }
     navigation.update(progress)
     $('passage').style.setProperty('--along', (progress % 1) * 100 + '%')
@@ -337,9 +372,13 @@ export function startGame() {
     if (!paused) {
       advance(dt)
       time += dt
-      world.fit(elapsed)
+      world.fit(elapsed, state.mode === 'run')
       world.render(time, dt, state)
-      if (state.mode === 'run') navigate(world.journey)
+      if (state.mode === 'run') {
+        award.update(dt)
+        navigate(world.journey)
+        treasures?.update(world.journey)
+      }
     }
     soundtrack()
     requestAnimationFrame(frame)
@@ -532,9 +571,11 @@ export function startGame() {
       ),
     )
     drawLogo($('logo'))
-    world = createWorld($('world'), $('effects'))
+    const rendering = window.sleighRendering
+    world = createWorld($('world'), $('effects'), rendering)
     world.setCityNames(city)
     navigation = createFlightMap($('globe'), $('atlas'))
+    if (rendering) navigation.update(0)
     friends = friendsPanel({ $, show, label, on, store, notify, language })
     bind()
     reset()

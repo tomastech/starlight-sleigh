@@ -179,6 +179,31 @@
         </svg>
         <span></span><i></i>
       </div>
+      <div id="destinationAward" role="status" aria-atomic="true" hidden>
+        <div class="awardCrest" aria-hidden="true">
+          <div class="awardStars"></div>
+          <svg class="awardWings" viewBox="0 0 200 60">
+            <g
+              id="awardWing"
+              fill="url(#gold)"
+              stroke="#ae5a1b"
+              stroke-width="1.2"
+              stroke-linejoin="round"
+            >
+              <path d="M80 27Q44 23 3 4Q13 33 67 36Q30 33 18 27Q32 47 70 43Q47 47 37 43Q53 58 83 48Z" />
+              <path d="M9 10Q39 25 72 29" fill="none" stroke="#fffce0" stroke-width="2.4" />
+            </g>
+            <use href="#awardWing" transform="translate(200 0) scale(-1 1)" />
+          </svg>
+          <div class="awardCoin">
+            <svg viewBox="0 0 32 32"><path id="awardGlyph" /></svg>
+          </div>
+        </div>
+        <div class="awardRibbon">
+          <strong id="awardCity"></strong>
+          <div><span id="awardLabel"></span> <bdi id="awardCount" dir="ltr"></bdi></div>
+        </div>
+      </div>
       <section id="finish" class="panel">
         <div class="eyebrow" id="resultTag"></div>
         <h2 data-text="landing"></h2>

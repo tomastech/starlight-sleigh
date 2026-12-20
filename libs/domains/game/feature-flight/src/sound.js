@@ -153,6 +153,19 @@ export function createSound(store, sync = () => {}) {
         bell(f, delay + i * spacing, v, 1.3)
       })
     if (action === 'ding') bell(880, 0, 0.1, 0.6)
+    if (action === 'stamp' || action === 'treasure') {
+      if (!active) return
+      const rare = action === 'treasure'
+      voice(587, 0.055, 0.29)
+      voice(880, 0.064, 0.31, 0.072)
+      bell(1175, 0.142, rare ? 0.112 : 0.092, rare ? 0.76 : 0.58)
+      if (rare) {
+        voice(294, 0.064, 0.63, 0.134, 0.016, 'triangle')
+        voice(1480, 0.077, 0.52, 0.263)
+      }
+      voice(1760, rare ? 0.055 : 0.037, 0.38, 0.392)
+      if (rare) voice(2349, 0.041, 0.43, 0.466)
+    }
     if (action === 'boost') {
       air(400, 2650, 0.42, 0.3)
       bell(740, 0, 0.055, 0.34)

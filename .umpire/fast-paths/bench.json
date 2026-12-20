@@ -1,0 +1,23 @@
+{
+  "id": "bench",
+  "component": "apps/starlight-sleigh-ios",
+  "trigger": "Investigate lag on the first flight, first coal contact or immediate retry.",
+  "steps": [
+    "Run npm run fast -- ios bench with other heavy checks stopped. Use the same build and repeat on an idle machine.",
+    "Compare first-second maximum and p95 callback gaps, tap to first update, buffer size and new program counts. For JSON after building, run node apps/starlight-sleigh-ios/tests/flightbench.mjs --json."
+  ],
+  "expected": "Both flights land after the scripted taps. The report distinguishes first launch and retry. Investigate any extra shader compilations. Desktop callbacks do not qualify hardware.",
+  "fallbackOn": {
+    "paths": [
+      "package-lock.json",
+      "nx.json",
+      "scripts/fast.mjs",
+      "apps/starlight-sleigh-ios/tests/flightbench.mjs",
+      "apps/starlight-sleigh-ios/tests/native.mjs",
+      "apps/starlight-sleigh-ios/tests/tapes.json",
+      "scripts/build.mjs",
+      "scripts/outputs.mjs"
+    ]
+  },
+  "fallback": "Run npx --no-install nx run starlight-sleigh-ios:native-check and npx --no-install nx run starlight-sleigh-ios:parity. Use DeviceQualification.md to measure the signed app on hardware. Include stalls and record the exact standalone fingerprint."
+}

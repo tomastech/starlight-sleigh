@@ -396,8 +396,9 @@ export function createGates(scene) {
   scene.add(group)
   const model = new THREE.Object3D()
   const batches = []
-  function pool(geometry, material, count = 7) {
+  function pool(geometry, material, count = 7, tinted = false) {
     const mesh = new THREE.InstancedMesh(geometry, material, count)
+    if (tinted) mesh.setColorAt(0, new THREE.Color())
     mesh.frustumCulled = false
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
     group.add(mesh)
@@ -447,7 +448,7 @@ export function createGates(scene) {
     star: collectible(christmasStar, polished, 0xffcd39, -0.32, 0.105, 0.7),
   }
   const plane = new THREE.PlaneGeometry()
-  const glow = pool(plane, sprite('aura'), 8)
+  const glow = pool(plane, sprite('aura'), 8, true)
   const aura = (x, y, z, w, h, d, light = pickups.bell.light) => glow(x, y, z, w, h, d, 0, 0, 0, light)
   const star = pool(plane, sprite('star'), 38)
   const mist = pool(plane, sprite('ring'), 25)

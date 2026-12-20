@@ -1,0 +1,39 @@
+{
+  "id": "web",
+  "component": "apps/starlight-sleigh",
+  "trigger": "Verify Tap to Fly, a clipped logo shadow, touch controls, pause or retry on a small phone.",
+  "route": "/",
+  "feature": {
+    "aliases": [
+      "Start flight"
+    ],
+    "control": "Tap to Fly",
+    "environment": "chromium",
+    "fixture": "apps/starlight-sleigh-e2e/src/browser.mjs",
+    "name": "Flight",
+    "sources": [
+      "apps/starlight-sleigh/src/page.html",
+      "libs/domains/game/feature-flight/src/index.js"
+    ],
+    "tag": "@tap-to-fly",
+    "test": "apps/starlight-sleigh-e2e/src/smoke.mjs"
+  },
+  "steps": [
+    "Run npm run fast -- web with Playwright Chromium installed. Use npm run fast -- browsers to repeat in WebKit and Firefox.",
+    "For Umpire evidence run the sleigh-smoke recipe. Inspect CAPTURE=1 output in test-results when changing layout."
+  ],
+  "expected": "At 320 × 568 the logo fades before the edge. A real touch flight earns 4 points and one stamp, pauses on the map, lands and retries at zero.",
+  "fallbackOn": {
+    "paths": [
+      "package-lock.json",
+      "nx.json",
+      "scripts/fast.mjs",
+      "apps/starlight-sleigh-e2e/src/browser.mjs",
+      "apps/starlight-sleigh-e2e/src/smoke.mjs",
+      "scripts/serve.mjs",
+      "scripts/build.mjs",
+      "scripts/outputs.mjs"
+    ]
+  },
+  "fallback": "Run npm run check and verify both distributions. Use npm run art for visible scene changes. Inspect the title and finale at the full viewport matrix."
+}

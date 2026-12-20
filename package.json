@@ -15,6 +15,7 @@
   "scripts": {
     "dev": "nx run starlight-sleigh:dev",
     "build": "nx run starlight-sleigh:build",
+    "fast": "node scripts/fast.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint scripts eslint.config.mjs && nx run-many -t lint",

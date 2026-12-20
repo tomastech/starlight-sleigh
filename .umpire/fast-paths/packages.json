@@ -1,0 +1,26 @@
+{
+  "id": "packages",
+  "component": "scripts",
+  "trigger": "Check reproducible downloads, portable sources or the public/private file boundary.",
+  "steps": [
+    "Run npm run fast -- packages after npm ci has populated the local cache.",
+    "The verifier checks every ZIP entry before rebuilding the extracted web source in a fresh temporary directory. Review unexpected files without printing their contents."
+  ],
+  "expected": "Source, Web and Social ZIPs contain precisely the screened files. The extracted web source reproduces the complete site and standalone HTML byte for byte.",
+  "fallbackOn": {
+    "paths": [
+      "package-lock.json",
+      "nx.json",
+      "scripts/fast.mjs",
+      "scripts/public-files.mjs",
+      "scripts/package.mjs",
+      "scripts/verify-packages.mjs",
+      "media",
+      ".github/workflows",
+      "scripts/build.mjs",
+      "scripts/outputs.mjs"
+    ]
+  },
+  "reviewOnFallback": "Could private code, a capture, a machine path, a signing value or unreviewed content ship in any artifact?",
+  "fallback": "Run npm run check and verify both distributions. Run npm run fast -- packages, review archive listings independently and inspect changed assets. Keep native sources and personal identifiers private."
+}

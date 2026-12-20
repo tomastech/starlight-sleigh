@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="25408" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" colorMatched="YES" initialViewController="e9m-f8-qFg">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <deployment identifier="iOS"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="25408"/>
+    </dependencies>
+    <scenes>
+        <scene sceneID="wVN-RY-f4Z">
+            <objects>
+                <viewController id="e9m-f8-qFg" sceneMemberID="viewController">
+                    <view key="view" clipsSubviews="YES" contentMode="scaleToFill" id="zwz-u0-P0G">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" image="LaunchPhone.jpg" translatesAutoresizingMaskIntoConstraints="NO" id="XDi-hY-CjJ">
+                                <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                                <variation key="heightClass=compact" image="LaunchWide.jpg"/>
+                                <variation key="heightClass=regular-widthClass=regular" image="LaunchTablet.jpg"/>
+                            </imageView>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="LaunchTitle.png" translatesAutoresizingMaskIntoConstraints="NO" id="LgT-xe-cF2">
+                                <rect key="frame" x="0.0" y="64" width="393" height="197"/>
+                            </imageView>
+                        </subviews>
+                        <color key="backgroundColor" red="0.0392156862745098" green="0.0588235294117647" blue="0.16078431372549" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="LgT-xe-cF2" firstAttribute="centerX" secondItem="zwz-u0-P0G" secondAttribute="centerX" id="ns8-1s-DRC"/>
+                            <constraint firstItem="LgT-xe-cF2" firstAttribute="centerY" secondItem="zwz-u0-P0G" secondAttribute="centerY" multiplier="0.38" id="RMX-5f-S3v"/>
+                            <constraint firstItem="LgT-xe-cF2" firstAttribute="width" secondItem="zwz-u0-P0G" secondAttribute="width" id="sTJ-1b-mr3"/>
+                            <constraint firstItem="LgT-xe-cF2" firstAttribute="height" secondItem="zwz-u0-P0G" secondAttribute="height" multiplier="0.231" id="t9r-AF-Dgn"/>
+                            <constraint firstItem="XDi-hY-CjJ" firstAttribute="top" secondItem="zwz-u0-P0G" secondAttribute="top" id="A4v-rE-sgb"/>
+                            <constraint firstItem="XDi-hY-CjJ" firstAttribute="leading" secondItem="zwz-u0-P0G" secondAttribute="leading" id="kv8-D1-yWn"/>
+                            <constraint firstAttribute="trailing" secondItem="XDi-hY-CjJ" secondAttribute="trailing" id="mHs-Ur-0Qk"/>
+                            <constraint firstAttribute="bottom" secondItem="XDi-hY-CjJ" secondAttribute="bottom" id="ucn-Pt-7Qp"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="k4S-wO-qA2" sceneMemberID="firstResponder"/>
+            </objects>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="LaunchTitle.png" width="2350" height="700"/>
+        <image name="LaunchPhone.jpg" width="1206" height="2622"/>
+        <image name="LaunchTablet.jpg" width="2048" height="2048"/>
+        <image name="LaunchWide.jpg" width="2622" height="1206"/>
+    </resources>
+</document>

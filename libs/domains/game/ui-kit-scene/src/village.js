@@ -659,7 +659,7 @@ function foreground(b, style, i) {
   if (i !== 0 && style === 'chalet') pine(b, -1.15, -7.81, 0.272, 5.78, true)
 }
 
-export function createVillage(scene) {
+export function createVillage(scene, distant = scene) {
   const uniforms = {
     time: { value: 0 },
     dawn: { value: 0 },
@@ -669,6 +669,7 @@ export function createVillage(scene) {
   const mats = materials(uniforms)
   const tiles = []
   function layer(z, perLeg, draw, key, variants = 1, offset = 0) {
+    const target = z <= -12 ? distant : scene
     const span = 12 * perLeg
     const templates = new Map()
     for (const [stop, place] of route.entries()) {
@@ -678,9 +679,9 @@ export function createVillage(scene) {
         let group = templates.get(id)
         if (group) {
           group = group.clone()
-          scene.add(group)
+          target.add(group)
         } else {
-          const b = batch(scene, mats, Math.floor(1131 + i * 51 - z * 928), z)
+          const b = batch(target, mats, Math.floor(1131 + i * 51 - z * 928), z)
           draw(b, style, i)
           group = b.finish()
           templates.set(id, group)
@@ -699,7 +700,7 @@ export function createVillage(scene) {
   const signs = []
   for (const [i, place] of route.entries()) {
     if (place.landmark) {
-      const b = batch(scene, mats, 115 + i, -15.6)
+      const b = batch(distant, mats, 115 + i, -15.6)
       skyline[place.landmark](b)
       tiles.push({ group: b.finish(), x: i * 18 + 3.9, span: 18, coast: place.landmark === 'cagnes' })
     }
@@ -707,12 +708,13 @@ export function createVillage(scene) {
     signs.push(sign)
     tiles.push({ group: sign.group, x: i * 30 + 5.6, span: 30 })
   }
-  const locomotive = batch(scene, mats, 439, -19)
+  const locomotive = batch(distant, mats, 439, -19)
   express(locomotive)
   const train = locomotive.finish()
   const trains = [train, train.clone(), train.clone()]
-  scene.add(trains[1], trains[2])
+  distant.add(trains[1], trains[2])
   return {
+    firstSign: signs[0].group,
     setCityNames(city) {
       signs.forEach((sign, i) => sign.paint(city(route[i])))
     },

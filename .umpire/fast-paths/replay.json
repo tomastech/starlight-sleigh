@@ -1,0 +1,23 @@
+{
+  "id": "replay",
+  "component": "apps/starlight-sleigh-ios",
+  "trigger": "Reproduce a scoring drift, a missed tap, a coal strike or a crash against recorded web flights.",
+  "steps": [
+    "Run npm run fast -- replay in the full workspace. It steps the web Flight model at 120 Hz without a build, simulator or browser.",
+    "Check the first event mismatch against tests/tapes.json under apps/starlight-sleigh-ios. Use the same input in simulator parity before changing an expectation."
+  ],
+  "expected": "World tour scores 162 with 56 events per orientation. Snow landing scores 15 with 8. Both runs end at the recorded crash tick.",
+  "fallbackOn": {
+    "paths": [
+      "package-lock.json",
+      "nx.json",
+      "scripts/fast.mjs",
+      "apps/starlight-sleigh-ios/tests/tapes.json",
+      "apps/starlight-sleigh-ios/tests/tapes.js",
+      "libs/domains/game/util/src/replay.mjs",
+      "apps/starlight-sleigh-ios/tests/replay.js",
+      "libs/domains/game/feature-flight/src/index.js"
+    ]
+  },
+  "fallback": "Run npx --no-install nx run starlight-sleigh-ios:native-check and npx --no-install nx run starlight-sleigh-ios:parity. Compare expected inputs with the original web rules. Never regenerate expected values from a failing port."
+}

@@ -1,0 +1,47 @@
+{
+  "name": "starlight-sleigh-ios",
+  "projectType": "application",
+  "sourceRoot": "apps/starlight-sleigh-ios/src",
+  "tags": ["scope:app", "type:app"],
+  "implicitDependencies": ["starlight-sleigh"],
+  "targets": {
+    "lint": {
+      "command": "eslint apps/starlight-sleigh-ios/src/*.{js,mjs} apps/starlight-sleigh-ios/tests/*.{js,mjs}"
+    },
+    "native-check": {
+      "command": "node --test --test-concurrency=1 apps/starlight-sleigh-ios/tests/native.mjs apps/starlight-sleigh-ios/tests/pacing.test.mjs apps/starlight-sleigh-ios/tests/game-center.mjs apps/starlight-sleigh-ios/tests/tour.mjs apps/starlight-sleigh-ios/tests/accessibility.mjs apps/starlight-sleigh-ios/tests/finale.mjs && mkdir -p .nx/sleigh-ios && xcrun swiftc -warnings-as-errors apps/starlight-sleigh-ios/src/ProgressStore.swift apps/starlight-sleigh-ios/src/Pilot.swift apps/starlight-sleigh-ios/tests/ProgressChecks.swift -o .nx/sleigh-ios/ProgressChecks && .nx/sleigh-ios/ProgressChecks",
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "parity": {
+      "command": "node apps/starlight-sleigh-ios/src/simulator.mjs parity",
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "device-check": {
+      "command": "node apps/starlight-sleigh-ios/tests/store-check.mjs && node apps/starlight-sleigh-ios/tests/device-build.mjs",
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "candidate": {
+      "command": "node apps/starlight-sleigh-ios/tests/store-check.mjs && node apps/starlight-sleigh-ios/tests/device-build.mjs --candidate",
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "rehearse": {
+      "command": "node apps/starlight-sleigh-ios/src/simulator.mjs rehearse",
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "play": {
+      "command": "node apps/starlight-sleigh-ios/src/simulator.mjs play",
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "ui-test": {
+      "command": "node apps/starlight-sleigh-ios/src/simulator.mjs test",
+      "dependsOn": ["^build"],
+      "cache": false
+    }
+  }
+}

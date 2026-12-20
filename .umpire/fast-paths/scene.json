@@ -1,0 +1,23 @@
+{
+  "id": "scene",
+  "component": "libs/domains/game/ui-kit-scene",
+  "trigger": "Change sleigh poses, weather, collectibles, impact, Surge or the route.",
+  "steps": [
+    "Run npm run fast -- scene. Follow with npm run art to inspect the built game.",
+    "For iOS foreground or material changes also run npm run fast -- ios detail."
+  ],
+  "expected": "Scene assertions pass. Inspect the hero, pickups, trails and snow through movement and reduced motion.",
+  "fallbackOn": {
+    "paths": [
+      "package-lock.json",
+      "nx.json",
+      "scripts/fast.mjs",
+      "scripts/build.mjs",
+      "scripts/outputs.mjs",
+      "media",
+      "libs/domains/game/ui-kit-scene/src/world.js",
+      "libs/domains/game/ui-kit-scene/src/cinema.js"
+    ]
+  },
+  "fallback": "Run npm run check and verify both distributions. Inspect paired screenshots in both orientations and review media changes before updating hashes."
+}

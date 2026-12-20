@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { play } from '../apps/starlight-sleigh-e2e/src/browser.mjs'
+import { play, playSite } from '../apps/starlight-sleigh-e2e/src/browser.mjs'
+import { playCompact } from '../apps/starlight-sleigh-e2e/src/smoke.mjs'
 import { serve } from './serve.mjs'
 
 const scenario = process.argv[2]
-if (!['delivery', 'suite'].includes(scenario)) throw Error('Expected delivery or suite')
+if (!['delivery', 'suite', 'site'].includes(scenario)) throw Error('Expected delivery, suite or site')
 const probe = scenario === 'delivery'
 if (probe)
   execFileSync(process.execPath, ['scripts/build.mjs'], { stdio: ['ignore', 'ignore', 'inherit'] })
@@ -23,7 +24,15 @@ try {
     const invalid = await fetch(host + clip, { headers: { Range: 'bytes=999999999-' } })
     assert.equal(invalid.status, 416)
   }
-  for (const name of engines) await play(name, host)
+  if (scenario === 'site') {
+    await playSite(host)
+    console.log('Local site navigation, guide pages and offline pilot retention passed')
+  } else {
+    for (const name of engines) {
+      if (scenario === 'suite') await playCompact(name)
+      await play(name, host)
+    }
+  }
   if (probe)
     console.log(JSON.stringify({ actual: 'Offline retry, saved pilot and 1200 x 1500 card passed' }))
 } finally {

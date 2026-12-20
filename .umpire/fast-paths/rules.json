@@ -1,0 +1,23 @@
+{
+  "id": "rules",
+  "component": "libs/domains/game/util",
+  "trigger": "Change lift, collision margins, scoring, seasonal progress or pickups.",
+  "steps": [
+    "Run npm run fast -- rules with the installed workspace dependencies.",
+    "In a full checkout, use npm run fast -- replay for exact event timing before trying a browser."
+  ],
+  "expected": "Physics, gate, throw, calendar, passport, journal and treasure assertions pass without a browser.",
+  "fallbackOn": {
+    "paths": [
+      "package-lock.json",
+      "nx.json",
+      "scripts/fast.mjs",
+      "libs/domains/game/feature-flight/src/index.js",
+      "libs/domains/game/data-access/src/season.js",
+      "scripts/build.mjs",
+      "scripts/outputs.mjs"
+    ]
+  },
+  "reviewOnFallback": "Could a previous save, a same-tick pickup or a calendar change now yield a different result?",
+  "fallback": "Run npm run check and verify both distributions. Replay the changed journey on iOS when present. Review rule changes against the web game."
+}

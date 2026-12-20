@@ -57,6 +57,7 @@ export function createCoalSmoke(scene, field, hero) {
   const ash = new T.InstancedMesh(new T.OctahedronGeometry(1), new T.MeshBasicMaterial(), flecks)
   const mote = new T.Object3D()
   const color = new T.Color()
+  ash.setColorAt(0, color)
   const santa = new T.Vector3(),
     deer = new T.Vector3()
   const sources = Array.from({ length: wisps + flecks }, () => new T.Vector3())
@@ -80,6 +81,7 @@ export function createCoalSmoke(scene, field, hero) {
   }
 
   function puff(x, y, z, radius, age, strength, seed, heat = 0) {
+    if (strength <= 0) return
     mote.position.set(x, y, z)
     mote.scale.set(radius * 1.11, radius, 1)
     mote.rotation.set(0, 0, Math.sin(seed) * age * 1.9)
@@ -90,13 +92,12 @@ export function createCoalSmoke(scene, field, hero) {
 
   function update(modifier, center, scale) {
     smoke.visible = ash.visible = false
+    smoke.count = ash.count = 0
     if (modifier?.kind !== 'coal') hit = null
     if (!hit) return
     const { travel, recovery } = modifier
     const size = Math.sqrt(scale)
-    smoke.count = ash.count = 0
     hero.santaHead.getWorldPosition(santa)
-    hero.deerHead.getWorldPosition(deer)
     for (let i = 0; i < clouds; i++) {
       const age = (travel - (i % 4) * 0.065) / (3.4 + (i % 3) * 0.53)
       if (age < 0 || age >= 1) continue
@@ -125,6 +126,10 @@ export function createCoalSmoke(scene, field, hero) {
         i + 12,
       )
     }
+    smoke.visible = smoke.count > 0
+    if (smoke.visible) drift.needsUpdate = smoke.instanceMatrix.needsUpdate = true
+    if (!recovery) return
+    hero.deerHead.getWorldPosition(deer)
     for (let i = 0; i < flecks; i++) {
       const age = (recovery - 0.11 - (i % 3) * 0.153 - 0.061 * Math.sin(i * 8)) / 0.51
       if (age < 0 || age >= 1) continue
@@ -141,9 +146,7 @@ export function createCoalSmoke(scene, field, hero) {
       ash.setColorAt(ash.count, color.setHex(i % 3 === 2 ? 0xffe6a3 : i % 2 ? 0x322636 : 0x524456))
       ash.setMatrixAt(ash.count++, mote.matrix)
     }
-    smoke.visible = smoke.count > 0
     ash.visible = ash.count > 0
-    if (smoke.visible) drift.needsUpdate = smoke.instanceMatrix.needsUpdate = true
     if (ash.visible) ash.instanceColor.needsUpdate = ash.instanceMatrix.needsUpdate = true
   }
   return { impact, update }

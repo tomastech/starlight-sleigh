@@ -1,0 +1,25 @@
+{
+  "id": "site",
+  "component": "apps/starlight-sleigh",
+  "trigger": "Check the game, Help links, guide navigation, PWA or trailer after website edits.",
+  "steps": [
+    "Run npm run fast -- site. Chromium uses a fresh loopback origin and a synthetic pilot.",
+    "Check the guide requests, service worker scope, pilot after reload and first stamp after offline launch."
+  ],
+  "expected": "Both trailers answer byte requests. Help, privacy and support are navigable. The installed game opens offline with progress intact.",
+  "fallbackOn": {
+    "paths": [
+      "package-lock.json",
+      "nx.json",
+      "scripts/fast.mjs",
+      "scripts/build.mjs",
+      "scripts/outputs.mjs",
+      "scripts/metadata.mjs",
+      "scripts/serve.mjs",
+      "apps/starlight-sleigh-e2e/src/pwa.mjs",
+      ".github/workflows"
+    ]
+  },
+  "reviewOnFallback": "Could the service worker cache private or outdated information or change the install identity?",
+  "fallback": "Run npm run check and verify both distributions. Check production routes, cache upgrade and the live policy separately only for an authorized deployment."
+}

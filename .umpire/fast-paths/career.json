@@ -1,0 +1,24 @@
+{
+  "id": "career",
+  "component": "apps/starlight-sleigh-ios",
+  "trigger": "Check pilot XP, medals, treasure ownership or Game Center consent without signing in.",
+  "steps": [
+    "Run npm run fast -- career on macOS with Xcode selected. It checks all treasure routes, local service rules and Swift progress storage.",
+    "Open Flight passport and inspect Level and Treasures in the simulator for visual changes."
+  ],
+  "expected": "Both scales can reach all 20 treasures. XP, awards and account isolation pass. Guest and practice progress stays local.",
+  "fallbackOn": {
+    "paths": [
+      "package-lock.json",
+      "nx.json",
+      "scripts/fast.mjs",
+      "apps/starlight-sleigh-ios/src/GameCenter.swift",
+      "apps/starlight-sleigh-ios/src/NativeGame.swift",
+      "apps/starlight-sleigh-ios/src/ProgressStore.swift",
+      "apps/starlight-sleigh-ios/GameCenter.entitlements",
+      "apps/starlight-sleigh-ios/GameCenter.xcconfig"
+    ]
+  },
+  "reviewOnFallback": "Could a score, an award or a saved profile cross an account, season or consent boundary?",
+  "fallback": "Run npx --no-install nx run starlight-sleigh-ios:native-check and npx --no-install nx run starlight-sleigh-ios:parity. Use the guest UI and GameCenter.md. Live service configuration and friend tests need separate authorization."
+}

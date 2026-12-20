@@ -109,7 +109,9 @@ export function flightPassport({ $, language, store, route, dialog, host }) {
   update()
   return {
     async visit(place) {
-      if (await book.visit(place)) update()
+      if (!(await book.visit(place))) return
+      update()
+      return { glyph: seals[route.indexOf(place)], count: book.count }
     },
     refresh() {
       book.refresh()

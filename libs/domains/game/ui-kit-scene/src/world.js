@@ -33,7 +33,26 @@ export function projectRunner(runners, camera, w, h) {
   }
 }
 
-export function createWorld(world, overlay) {
+function prepareFlight(scene, models, cinema) {
+  const background = scene.children.filter(
+    (item) => item.visible && !item.isLight && !models.includes(item),
+  )
+  const hidden = []
+  for (const item of background) item.visible = false
+  for (const model of models) {
+    model.traverse((part) => {
+      if (!part.visible) {
+        hidden.push(part)
+        part.visible = true
+      }
+    })
+  }
+  cinema.prepare(scene)
+  for (const item of hidden) item.visible = false
+  for (const item of background) item.visible = true
+}
+
+export function createWorld(world, overlay, rendering) {
   const renderer = new T.WebGLRenderer({
     canvas: world,
     antialias: false,
@@ -43,7 +62,8 @@ export function createWorld(world, overlay) {
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(40, 1, 0.1, 135)
   const field = noiseField()
-  const cinema = createCinema(renderer, camera, field)
+  const distant = rendering ? new T.Scene() : scene
+  const cinema = createCinema(renderer, camera, field, rendering && distant)
   camera.position.z = 20
   scene.fog = new T.FogExp2(0x476a74, 0.0124)
   const hemi = new T.HemisphereLight(0xfff3ff, 0xb596c1, 1.65)
@@ -52,20 +72,25 @@ export function createWorld(world, overlay) {
   key.position.set(-4, 8, 7)
   rim.position.set(3, 5, -4)
   scene.add(key, rim, hemi)
-  const sky = createSky(scene),
-    village = createVillage(scene),
+  const sky = createSky(distant),
+    village = createVillage(scene, distant),
     hero = createHero()
   scene.add(hero.group)
   const lights = lightRig(renderer, scene, key, hero)
-  const clouds = createClouds(renderer, scene, camera, field)
+  const clouds = createClouds(renderer, scene, camera, field, distant)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const effects = createEffects(overlay)
   const air = createAirflow(overlay.getContext('2d'))
+  const firstModel = scene.children.length
   const soot = createCoalSmoke(scene, field, hero)
   const gates = createGates(scene)
   const deliveries = createDelivery(scene)
   const visitors = createVisitors(scene)
   const helpers = createHelpers(scene)
+  if (rendering) {
+    const flight = scene.children.slice(firstModel)
+    prepareFlight(scene, [...flight, hero.group, village.firstSign], cinema)
+  }
   let podium, gift
   const screen = new T.Vector3()
   let w,
@@ -73,9 +98,12 @@ export function createWorld(world, overlay) {
     aspect,
     center,
     dpr = 1,
+    minDpr = 1,
     maxDpr = 1,
     frames = 0,
-    total = 0
+    total = 0,
+    missed = 0,
+    steady = 0
   let y = 0,
     vy = 0,
     distance = 0,
@@ -90,11 +118,14 @@ export function createWorld(world, overlay) {
   let journey = crossing(0)
   function resolution(f) {
     dpr = f
-    renderer.setPixelRatio(dpr)
-    renderer.setSize(w, h, false)
-    effects.resize(w, h, Math.min(1.5, dpr))
+    if (!rendering) {
+      renderer.setPixelRatio(dpr)
+      renderer.setSize(w, h, false)
+      effects.resize(w, h, Math.min(1.5, dpr))
+    }
   }
   function resize() {
+    if (rendering && w === world.clientWidth && h === world.clientHeight) return
     w = world.clientWidth
     h = world.clientHeight
     if (!w || !h) return
@@ -102,27 +133,51 @@ export function createWorld(world, overlay) {
     center = -Math.min(5.2, viewHeight * aspect * 0.177)
     camera.aspect = aspect
     camera.updateProjectionMatrix()
-    maxDpr = Math.min(devicePixelRatio, 2, Math.sqrt(2350000 / (w * h)))
+    const display = Math.min(
+      devicePixelRatio,
+      rendering?.pixelRatio ?? 2,
+      Math.sqrt((rendering?.pixels ?? 2350000) / (w * h)),
+    )
+    maxDpr = display
+    if (rendering) {
+      renderer.setDrawingBufferSize(w, h, display)
+      effects.resize(w, h, Math.min(display, 2, Math.sqrt(1600000 / (w * h))))
+      maxDpr = Math.min(display, rendering.scenery, Math.sqrt(1600000 / (w * h)))
+      minDpr = Math.min(maxDpr, 1, Math.sqrt(850000 / (w * h)))
+    }
     resolution(maxDpr)
-    frames = total = 0
+    frames = total = missed = steady = 0
   }
   resize()
   window.addEventListener('resize', resize)
-  function fit(frameTime) {
-    if (frameTime > 0.11 || !frameTime) return
-    total += frameTime
+  function fit(frameTime, playing = false) {
+    if (!frameTime || (!rendering && frameTime > 0.11)) return
+    total += Math.min(frameTime, 0.11)
     frames++
-    if (frames >= 110) {
+    if (rendering && frameTime > 0.021) missed++
+    if (frames >= (rendering ? 24 : 110)) {
       const rate = frames / total
-      const min = Math.min(maxDpr, 0.74)
-      if (rate < 49 && dpr > min) resolution(Math.max(min, dpr * 0.78))
-      else if (rate > 58 && dpr < maxDpr && dpr < 1.1) resolution(Math.min(maxDpr, dpr + 0.12))
-      total = frames = 0
+      if (rendering) {
+        steady = rate > 58 && missed < 2 ? steady + 1 : 0
+        if (rate < 52 && missed >= 4 && dpr > minDpr) resolution(Math.max(minDpr, dpr - 0.5))
+        else if (steady >= (playing ? 10 : 5) && dpr < maxDpr) {
+          resolution(Math.min(maxDpr, dpr + 0.5))
+          steady = 0
+        }
+      } else {
+        const min = Math.min(maxDpr, 0.74)
+        if (rate < 49 && dpr > min) resolution(Math.max(min, dpr * 0.78))
+        else if (rate > 58 && dpr < maxDpr && dpr < 1.1) resolution(Math.min(maxDpr, dpr + 0.12))
+      }
+      total = frames = missed = 0
     }
   }
   function project(position) {
     position.project(camera)
     return [(position.x + 1) * w * 0.5, (1 - position.y) * h * 0.5]
+  }
+  function projectGate(x, y) {
+    return project(screen.set(center + x * flightScale(aspect), y, 0))
   }
   function event(action, flight, gate, points) {
     if (action === 'boost') {
@@ -322,7 +377,7 @@ export function createWorld(world, overlay) {
     clouds(t, dt, playing ? f.speed : 0, dawn, hero.group.position, 1 - fly, reduce)
     lights(!finale, hero.group.scale.x, fly)
     const horizon = 0.5 + (f.y - camera.position.y) * 0.036
-    cinema(scene, t, 1 - fly, dawn, dpr, turbo, horizon)
+    cinema.render(scene, t, 1 - fly, dawn, dpr, turbo, horizon)
     effects.draw(t, dt, {
       turbo,
       horizon,
@@ -350,6 +405,13 @@ export function createWorld(world, overlay) {
     render,
     event,
     fit,
+    projectGate,
+    treasureBurst({ x, y }) {
+      if (motion.matches) return
+      const origin = projectGate(x, y)
+      effects.burst(...origin, 78, 'spark')
+      return origin
+    },
     setCityNames: village.setCityNames,
     get journey() {
       return journey

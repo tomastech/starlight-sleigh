@@ -30,6 +30,7 @@ try {
       }
     }
     const peaks = {}
+    const awards = {}
     let recovery
     const pickups = ['bell', 'ornament', 'snowflake', 'gingerbread', 'star']
     for (const action of [
@@ -40,6 +41,8 @@ try {
       'coalRecovery',
       'near',
       'pass',
+      'stamp',
+      'treasure',
       'collect',
       ...pickups,
       'surge',
@@ -55,6 +58,7 @@ try {
       const buffer = await context.startRendering()
       const samples = buffer.getChannelData(0)
       if (action === 'coalRecovery') recovery = samples
+      if (action === 'stamp' || action === 'treasure') awards[action] = samples
       let peak = 0
       for (const sample of samples) peak = Math.max(peak, Math.abs(sample))
       peaks[action] = Number(peak.toFixed(4))
@@ -81,6 +85,8 @@ try {
       if (i === 111 || i === 226) sound.play('collect', 'snowflake')
       if (i === 173 || i === 247) sound.play('collect', 'gingerbread')
       if (i === 295 || i === 360) sound.play('collect', 'star')
+      if (i === 103 || i === 170 || i === 302 || i === 360) sound.play('stamp')
+      if (i === 108 || i === 173 || i === 305 || i === 365) sound.play('treasure')
       if (i >= 360 && i % 18 === 0) sound.play('boost')
       if (i === 360) sound.play('surge')
       if (i === 366) sound.play('collect')
@@ -116,6 +122,13 @@ try {
     const narrowRange = await flight(0, -18.93)
     return {
       peaks,
+      awards: Object.values(awards).map((samples) => ({
+        rise: rms(0.01, 0.13, samples),
+        pop: rms(0.145, 0.2, samples),
+        glint: rms(0.4, 0.455, samples),
+        finish: rms(0.47, 0.53, samples),
+        tail: rms(1, 1.25, samples),
+      })),
       levels: {
         title: rms(0.1, 3),
         muted: rms(3.4, 4.4),
@@ -145,6 +158,12 @@ try {
   assert.ok(toss < Math.min(candy, coal))
   assert.equal(peaks.peaks.bell, peaks.peaks.collect)
   assert.equal(peaks.peaks.ornament, peaks.peaks.collect)
+  for (const { rise, pop, glint, tail } of peaks.awards) {
+    assert.ok(rise > 0.001 && pop > rise && glint > 0.001 && glint < pop)
+    assert.ok(tail < 0.0001)
+  }
+  const [stamp, treasure] = peaks.awards
+  assert.ok(treasure.finish > stamp.finish * 2)
   const { title, muted, paused, hidden, flight, surge, wind, expired, ended } = peaks.levels
   assert.ok(title > 0.005 && flight > 0.005 && surge > 0.005)
   assert.ok(muted < 0.0001 && paused < 0.0001 && hidden < 0.0001)

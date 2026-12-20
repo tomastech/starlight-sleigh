@@ -50,6 +50,31 @@ test('reduced motion retains the smudge without a struggle, head shake or bound'
   assert.equal(cue.release, 0)
 })
 
+test('coal keeps the prepared ash colors and submits only visible puffs until interrupted', () => {
+  const scene = new Group()
+  const effect = createCoalSmoke(scene, null, { santaHead: new Group(), deerHead: new Group() })
+  const [smoke, ash] = scene.children
+  const colors = ash.instanceColor
+  assert.ok(colors)
+  assert.equal(colors.count, ash.instanceMatrix.count)
+  const drift = smoke.geometry.getAttribute('drift')
+  for (let hit = 0; hit < 2; hit++) {
+    effect.impact({ x: 1.1, y: 0.1 })
+    effect.update(coal(2.5), 0, 1)
+    assert.ok(smoke.count > 0)
+    for (let i = 0; i < smoke.count; i++) assert.ok(drift.getY(i) > 0)
+    assert.equal(ash.count, 0)
+    effect.update(coal(11, 0.25), 0, 1)
+    assert.ok(ash.count > 0)
+    assert.equal(ash.instanceColor, colors)
+    effect.update(null, 0, 1)
+    for (const mesh of [smoke, ash]) {
+      assert.equal(mesh.count, 0)
+      assert.equal(mesh.visible, false)
+    }
+  }
+})
+
 test('the puff starts at contact, drifts behind the team and sheds ash from both heads only on recovery', () => {
   const scene = new Group()
   const hero = { santaHead: new Group(), deerHead: new Group() }

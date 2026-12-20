@@ -66,22 +66,38 @@ float obscurance(float z,vec2 slope, float rotation){
   }
   return sum/12.;
 }
+vec2 inkAt(float z,vec2 offset){
+  float nearZ=getDepth(coord+pixel*offset);
+  float diff=z-nearZ;
+  float rider=smoothstep(17.2,17.8,nearZ)*(1.-smoothstep(21.3,22.25,nearZ));
+  return vec2(smoothstep(.59,1.24,diff),smoothstep(.155,.47,diff))*rider;
+}
 float stroke(float z){
   float thickness=clamp(min(.0025/pixel.y,.0021/pixel.x),1.2,4.)*mix(.48,1.,idle);
-  float ink=0.;
-  float edge=0.;
+  vec2 ink=vec2(0.);
+  #ifdef DISPLAY_PASS
+  vec2 dir=vec2(1.,1.);
+  float radius=max(1.,thickness*.76);
+  for(int i=0;i<8;i++){
+    if(i==4){
+      if(ink.y==0.)return 0.;
+      dir=vec2(1.,0.);
+      radius=max(1.,thickness);
+    }
+    ink+=inkAt(z,dir*radius);
+    dir=vec2(-dir.y,dir.x);
+  }
+  return max(smoothstep(0.,3.2,ink.y)*.32,smoothstep(0.,3.6,ink.x)*.86);
+  #else
   vec2 dir=vec2(1.,0.);
   for(int i=0;i<12;i++){
     float width=thickness*(1.+.14*mod(float(i),2.));
-    float nearZ=getDepth(coord+pixel*dir*width);
-    float diff=z-nearZ;
-    float rider=smoothstep(17.2,17.8,nearZ)*(1.-smoothstep(21.3,22.25,nearZ));
-    ink+=smoothstep(.59,1.24,diff)*rider;
-    edge+=smoothstep(.155,.47,diff)*rider;
+    ink+=inkAt(z,dir*width);
     dir=mat2(.866025,-.5,.5,.866025)*dir;
   }
-  float line=smoothstep(.03,3.88,ink);
-  return max(smoothstep(.1,4.7,edge)*.375,line*.927);
+  float line=smoothstep(.03,3.88,ink.x);
+  return max(smoothstep(.1,4.7,ink.y)*.375,line*.927);
+  #endif
 }
 void main(){
   float z=getDepth(coord);
@@ -116,7 +132,11 @@ void main(){
   c+=vec3(.020,.010,.008)*smoothstep(.27,.79,bloom.r);
   vec3 luma=vec3(dot(c,vec3(.23,.66,.11)));
   c=mix(luma,c,.963+night*.024);
-  vec3 y=linearToOutputTexel(vec4(max(c,vec3(0.)),1.)).rgb;
+  #ifdef DISPLAY_PASS
+    vec3 y=sRGBTransferOETF(vec4(max(c,vec3(0.)),1.)).rgb;
+  #else
+    vec3 y=linearToOutputTexel(vec4(max(c,vec3(0.)),1.)).rgb;
+  #endif
   y=mix(y,y*y*(3.-2.*y),vec3(.14,.155,.13));
   vec3 antique=mix(vec3(.045,.064,.072),vec3(.995,.942,.811),y);
   y=mix(y,antique,.49*night);
@@ -128,14 +148,44 @@ void main(){
   gl_FragColor=vec4(y,1.);
 }`
 
-export function createCinema(renderer, camera, field) {
+const antialias = `
+varying vec2 coord;
+uniform sampler2D imageMap;
+uniform vec2 pixel;
+float brightness(vec3 color){return dot(color,vec3(.299,.587,.114));}
+vec3 sampleAt(vec2 offset){return texture2D(imageMap,coord+offset*pixel).rgb;}
+void main(){
+  vec3 center=sampleAt(vec2(0.));
+  float c=brightness(center);
+  float nw=brightness(sampleAt(vec2(-1.,1.)));
+  float ne=brightness(sampleAt(vec2(1.,1.)));
+  float sw=brightness(sampleAt(vec2(-1.,-1.)));
+  float se=brightness(sampleAt(vec2(1.,-1.)));
+  float lo=min(c,min(min(nw,ne),min(sw,se)));
+  float hi=max(c,max(max(nw,ne),max(sw,se)));
+  if(hi-lo<max(.04,.1*hi)){
+    gl_FragColor=vec4(center,1.);
+    return;
+  }
+  vec2 along=vec2(sw+se-nw-ne,ne+se-nw-sw);
+  float scale=min(abs(along.x),abs(along.y)) + max(.012,(nw+ne+sw+se)*.03125);
+  along=clamp(along/scale,-4.,4.);
+  vec3 nearPair=.5*(sampleAt(along/6.)+sampleAt(-along/6.));
+  vec3 wide=.5*nearPair+.25*(sampleAt(along*.5)+sampleAt(-along*.5));
+  float y=brightness(wide);
+  gl_FragColor=vec4(mix(y<lo || y>hi ? nearPair : wide,center,.18),1.);
+}`
+
+export function createCinema(renderer, camera, field, distant) {
+  const backdrop = distant && new T.WebGLRenderTarget(1, 1, { colorSpace: T.SRGBColorSpace })
   const film = new T.WebGLRenderTarget(1, 1, {
     colorSpace: T.SRGBColorSpace,
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
-    samples: Math.min(4, renderer.capabilities.maxSamples),
+    samples: distant ? 0 : Math.min(4, renderer.capabilities.maxSamples),
   })
   const a = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
   const b = a.clone()
+  const graded = distant ? a.clone() : null
   const scene = new T.Scene()
   const lens = new T.Camera()
   const pixel = { value: new T.Vector2() }
@@ -165,6 +215,8 @@ export function createCinema(renderer, camera, field) {
     dawn: { value: 0 },
     quality: { value: 1 },
   })
+  if (graded) tint.defines.DISPLAY_PASS = 1
+  const smooth = graded && pass(antialias, { imageMap: { value: graded.texture }, pixel })
   const plane = new T.Mesh(new T.PlaneGeometry(2, 2), tint)
   plane.frustumCulled = false
   scene.add(plane)
@@ -179,10 +231,23 @@ export function createCinema(renderer, camera, field) {
     diffusion.uniforms.offset.value.set(x / a.width, y / a.height)
     paint(diffusion, to)
   }
-  return (world, t, idle, dawn, dpr, turbo = 0, horizon = 0.5) => {
+  function prepare(world) {
+    renderer.setRenderTarget(film)
+    renderer.render(world, camera)
+    renderer.setRenderTarget(null)
+  }
+  function render(world, t, idle, dawn, dpr, turbo = 0, horizon = 0.5) {
+    if (backdrop) {
+      renderer.getSize(size).multiplyScalar(dpr).floor()
+      backdrop.setSize(size.x, size.y)
+      renderer.setRenderTarget(backdrop)
+      renderer.render(distant, camera)
+      world.background = backdrop.texture
+    }
     renderer.getDrawingBufferSize(size)
     if (size.x !== film.width || size.y !== film.height) {
       film.setSize(size.x, size.y)
+      graded?.setSize(size.x, size.y)
       a.setSize(Math.ceil(size.x / 4), Math.ceil(size.y / 4))
       b.setSize(a.width, a.height)
       pixel.value.set(1 / size.x, 1 / size.y)
@@ -197,7 +262,9 @@ export function createCinema(renderer, camera, field) {
     tint.uniforms.horizon.value = horizon
     tint.uniforms.idle.value = idle
     tint.uniforms.dawn.value = dawn
-    tint.uniforms.quality.value = dpr > 0.78 ? 1 : 0
-    paint(tint, null)
+    tint.uniforms.quality.value = graded || dpr > 0.78 ? 1 : 0
+    paint(tint, graded)
+    if (graded) paint(smooth, null)
   }
+  return { prepare, render }
 }

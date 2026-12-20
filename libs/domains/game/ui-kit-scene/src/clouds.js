@@ -106,7 +106,7 @@ function clouds(renderer, map) {
   return textures
 }
 
-export function createClouds(renderer, scene, camera, field) {
+export function createClouds(renderer, scene, camera, field, distant = scene) {
   const textures = clouds(renderer, field)
   const geometry = new T.PlaneGeometry(1, 1)
   const current = { value: 0 },
@@ -174,7 +174,8 @@ export function createClouds(renderer, scene, camera, field) {
       }`,
     })
     const mesh = new T.Mesh(geometry, mat)
-    scene.add(mesh)
+    const target = z <= -12 ? distant : scene
+    target.add(mesh)
     mesh.renderOrder = front ? 3 : 0
     return { mesh, z, x, y, w, h, opacity, speed, front }
   })

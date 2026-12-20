@@ -4,5 +4,6 @@ dist/
 test-results/
 coverage/
 package-lock.json
+.umpire/fast-paths/*.json
 Starlight Sleigh.html
 *.zip

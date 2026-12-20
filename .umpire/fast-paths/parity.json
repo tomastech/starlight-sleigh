@@ -1,0 +1,24 @@
+{
+  "id": "parity",
+  "component": "apps/starlight-sleigh-ios",
+  "trigger": "Compare UI, touch, timing, translations and season changes with the web game.",
+  "steps": [
+    "Run npm run fast -- replay. Select a 402 × 874 point iPhone simulator with SLEIGH_SIMULATOR if needed.",
+    "Run npx --no-install nx run starlight-sleigh-ios:parity. Inspect the fresh web.json, ios.json and comparison.png in each orientation under .nx/sleigh-parity."
+  ],
+  "expected": "Both recordings, best score and calendar agree in both orientations. Inspect six scene pairs each. Each mean color difference must be below 0.06.",
+  "fallbackOn": {
+    "paths": [
+      "package-lock.json",
+      "nx.json",
+      "scripts/fast.mjs",
+      "apps/starlight-sleigh-ios/tests/parity.mjs",
+      "apps/starlight-sleigh-ios/tests/replay.js",
+      "apps/starlight-sleigh-ios/tests/tapes.json",
+      "apps/starlight-sleigh-ios/tests/frames.mjs",
+      "apps/starlight-sleigh-ios/src/simulator.mjs"
+    ]
+  },
+  "reviewOnFallback": "Could changed fixtures hide drift in the app rather than expose it?",
+  "fallback": "Run npx --no-install nx run starlight-sleigh-ios:native-check and npx --no-install nx run starlight-sleigh-ios:parity. Inspect both raw traces against a trusted web baseline. Check touch and persistent state in the simulator UI tests."
+}

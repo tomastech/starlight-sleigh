@@ -82,6 +82,20 @@ export class Flight {
     return this.y - dip * 0.4
   }
 
+  touchesTreasure(previous, current, scale) {
+    const radius = 0.38 * Math.sqrt(scale)
+    for (const [x, r, dy] of hitAreas) {
+      const startX = (previous.x - x) * scale
+      const startY = previous.y + (dy + x * previous.angle) * scale
+      const dx = (current.x - previous.x) * scale
+      const dyStep = current.y - previous.y + x * (current.angle - previous.angle) * scale
+      const length = dx * dx + dyStep * dyStep
+      const t = length ? clamp(-(startX * dx + startY * dyStep) / length, 0, 1) : 0
+      if (Math.hypot(startX + t * dx, startY + t * dyStep) <= radius + r * scale) return true
+    }
+    return false
+  }
+
   step(dt, scale = 1) {
     if (this.crashed) return
     this.time += dt

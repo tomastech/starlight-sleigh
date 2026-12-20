@@ -8,6 +8,8 @@ Take off from Cagnes-sur-Mer with Santa and three kittens. Fly through candy arc
 
 Open the game in a browser with WebGL 2. You can also download the standalone HTML and open it directly. The file includes the game, fonts and licenses.
 
+To build the native iPhone and iPad app, [set up the project on a Mac](#set-up-the-web-and-ios-games-on-a-mac).
+
 ## Install the game
 
 Open [Starlight Sleigh](https://starlight-sleigh.tomas.tech/) online, then use the browser's install command.
@@ -102,6 +104,139 @@ Edit `CONFIG` in [config.js](libs/domains/game/util/src/config.js) to tune fligh
 
 The optional `leaderboardAdapter.submit(row)` receives a player's name, score, season year, title and rank after a local personal best. The adapter defaults to `null` and runs independently of Friends. The card includes your local display name. Check it before sharing.
 
+### Set up the web and iOS games on a Mac
+
+Clone the repository in Terminal. The iOS app bundles the standalone game built from the same checkout. The web download ZIPs omit the Xcode project.
+
+```sh
+git clone https://github.com/tomastech/starlight-sleigh.git
+cd starlight-sleigh
+```
+
+Use Node.js 24.2 or newer in the 24.x line, or Node.js 26. Install [Xcode](https://developer.apple.com/xcode/system-requirements/) with iOS support, open it once to finish setup and select it under **Settings → Locations → Command Line Tools**. In [Components](https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components), install an iOS Simulator runtime. The app targets iOS and iPadOS 17.0 or later. The simulator build needs no signing credentials or service keys.
+
+```sh
+node --version
+npm --version
+xcodebuild -version
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+```
+
+The build produces the website in `dist/` and the self-contained `Starlight Sleigh.html` at the repository root. Continue to [Play the iOS game](#play-the-ios-game) to start the simulator. Run `npm run dev` to play at [localhost](http://127.0.0.1:4173/). The preview uses a local Friends board. Stop it with Control-C when done.
+
+### Fast checks for changes
+
+After [installing the browsers](#check-both-games-without-signing), run `npm run fast` for the flight rules and a compact touch flight. The full checkout also runs the recorded flights and iOS adapter checks. Use `npm run fast -- --list` to see the choices available in this checkout. Combine checks to reuse one build.
+
+- Use `npm run fast -- rules web site` for gameplay, page navigation and offline reload.
+- Use `npm run fast -- replay` to find the first change in event timing or score without opening a browser. Follow with `npm run fast -- ios` for the bundled game in WebKit.
+- Use `npm run fast -- detail` for side-by-side sleigh and pickup images. Run `npm run fast -- bench` on an idle Mac to compare first flight and retry timing in desktop WebKit.
+- Use `npm run fast -- packages` to inspect the ZIPs and rebuild the public game from the extracted source. This needs the npm cache populated by `npm ci`.
+
+The [Umpire fast paths](.umpire/project.md#fast-paths) map each change to expected results and broader checks. Run `npm run check` when the scope is uncertain and before release. Verify performance on a physical phone before drawing conclusions about frame rate.
+
+### Play the iOS game
+
+```sh
+xcrun simctl list devices available
+npx --no-install nx run starlight-sleigh-ios:play
+```
+
+The play target prefers a booted simulator. To pick a specific iPhone or iPad, set `SLEIGH_SIMULATOR` to its simulator UDID before running the target. Select the printed device in Device Hub or Simulator. Use `unset SLEIGH_SIMULATOR` to restore automatic selection.
+
+The iOS targets build the standalone game first. The play target verifies the bundled HTML against that file, then installs and launches the app. For direct Xcode runs, run `npm run build` after every web change, open `apps/starlight-sleigh-ios/StarlightSleigh.xcodeproj` and choose the **StarlightSleigh** scheme with a simulator destination.
+
+The Swift app loads solo play and the seasonal finale from its own bundle. Simulator needs no web server, Apple account or signing certificate. Friends remains unavailable.
+
+Open **How to play → Privacy & support** or **Final standings → Privacy & support** to read the offline policy, find the support address and inspect licenses. In the full repository, see `apps/starlight-sleigh-ios/AppStore.md` for the unsigned archive, store materials and review walkthrough.
+
+The launch screen shows the title scene until the game has drawn its first frames. It fades into the live menu, or switches immediately with Reduce Motion. The title scales separately so it fits narrow windows. To refresh the artwork after changing the scene, build the standalone game and run `node apps/starlight-sleigh-ios/src/launch-art.mjs <review-directory>`. Check the transparent title and the portrait, landscape and tablet backgrounds before replacing the bundled images.
+
+The iOS asset catalog holds the 1024 × 1024 Santa portrait. Web installs use the 180, 192 and 512 pixel variants in `media`, including a padded maskable icon. Browser tabs use separate 16 and 32 pixel versions embedded in the offline HTML. Inspect the artwork and metadata before updating the approved digests in `scripts/public-files.mjs`.
+
+- Tap **How to play** on the title screen to enable haptic feedback. It starts off. The sound button works independently. Returning from the background or an audio interruption leaves a flight paused until you tap **Resume**.
+- From December 25 through 31, select **Practice** on the iOS podium to keep flying and collecting stamps. These flights use temporary storage. Scores, standings and the Christmas card stay frozen. Choose **Back to title** after a flight and tap **Finale** to return. January 1 returns you to the new season.
+- Open the December 25 preview or the seasonal finale, then unwrap the gift. **Share** and **Save card** open a native preview of the 1200 × 1500 PNG. Check your pilot name before choosing a system destination. Cancel to return to the preview. The app does not upload the card or request photo library access.
+- The app keeps the haptic setting in its preferences. It also stores language, mute and validated yearly standings in Application Support so a change of bundle location can retain progress. This includes the local pilot name. Deleting the app can remove these records.
+
+### Track pilot progress on iOS
+
+Open Flight passport and tap the level tab for your rank, XP and 18 medals. Each completed flight earns 5 XP plus its points. Improving your career best adds twice the improvement. The next level costs 50 XP times the current level. Level 100 is the highest rank. Practice contributes to the local career without changing the seasonal competition.
+
+After ten completed flights, look for a gold medallion near an arch in each of the 20 destinations. Fly through the centre to claim it. Each new treasure adds 50 XP at landing and leaves the flight score unchanged. Empty early quits do not count. Prior passport stamps remain available. Flight and XP totals start with the first build that records them.
+
+The optional Game Center build adds a seasonal Friends leaderboard, platform achievements and challenges. Sign-in and score sharing are separate choices. The guest preview works without Apple service configuration. The full checkout includes setup instructions in `apps/starlight-sleigh-ios/GameCenter.md`.
+
+### Check both games without signing
+
+Install the browsers once per Playwright version. Run the checks one at a time from the repository root. `npm run check` covers the workspace and web journeys. The native checks run separately.
+
+```sh
+npx --no-install playwright install chromium webkit firefox
+npm run check
+npx --no-install nx run starlight-sleigh-ios:native-check
+npx --no-install nx run starlight-sleigh-ios:ui-test
+npx --no-install nx run starlight-sleigh-ios:device-check
+npx --no-install nx run starlight-sleigh-ios:candidate
+```
+
+The native check uses WebKit, Chromium and Swift to check the first flight, coal effects, scene resolution, all 20 stops, the Christmas cutoff, practice, annual reset, reduced motion, translated controls and progress storage. A synthetic Friends board checks score rules locally. The default preview uses no Game Center service.
+
+The UI tests use temporary profiles and December 14 and 25 fixtures. They cover touch controls, the native passport, interruptions, relaunch, launch failure and retry, and cancellation of the system share and file pickers. Use hardware to check VoiceOver, silent mode, calls, headsets, latency and haptic feel.
+
+The device check validates the store materials and builds an unsigned ARM64 Release archive under `.nx/sleigh-device/`. It requires no connected device and installs nothing.
+
+The candidate check uses the Game Center build settings and the registered store identifier. It verifies all 18 achievement definitions and both seasonal competitions against the game, then checks the unsigned archive under `.nx/sleigh-candidate/`. This leaves the signed iPhone preview in place. Use a separate development profile and controlled test accounts to verify Apple's services.
+
+### Rehearse on a Release simulator
+
+Run `npx --no-install nx run starlight-sleigh-ios:rehearse` on an iPhone simulator and an iPad simulator. It uses a fresh temporary app for launch, recovery, retry and passport checks. The full repository includes the proposed physical test matrix and frame timing procedure in `apps/starlight-sleigh-ios/DeviceQualification.md`. Only measurements from real devices count toward hardware qualification.
+
+### Compare iOS with the web game
+
+Run `npx --no-install nx run starlight-sleigh-ios:parity` with Playwright Chromium and a 402 × 874 point iPhone simulator installed. The target uses a separate unsigned test app and a temporary game profile. It replays two flights in portrait and landscape with XCUITest and Chromium touchscreen taps. Both load the same standalone HTML. Test scripts control time and randomness from outside the game.
+
+The recordings in `apps/starlight-sleigh-ios/tests/tapes.json` use 120 simulation steps per second. Tap zero starts the flight. Later taps follow the indicated number of completed steps. Each event lists the portrait step, landscape step, action and score. The harness stops one step before each event and again at the event. It also compares route progress, the pause map, score feedback, effects, landing and retry. Review the paired images and traces under `.nx/sleigh-parity/{portrait,landscape}/`. The image check compares average color differences at reduced resolution to flag large changes. Expect safe-area insets on iOS.
+
+The season follows the device's local calendar. The December 24 countdown reaches the finale at midnight on December 25. Standings remain through December 31. January 1 starts a fresh season. The replay checks preview, a paused flight crossing midnight, opening the gift and the new record of zero. It checks all 15 language choices, reloads the same session with Arabic selected, then returns to automatic French. Landscape simulates reduced motion. The test leaves the device clock, language and accessibility preferences alone.
+
+### Preview privately on an iPhone
+
+Use this optional step when ready to sign a development build. [Pair the iPhone with Xcode](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices), trust the Mac and enable [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device). Keep the phone connected and unlocked. Sign in under **Xcode → Settings → Apple Accounts**. The default preview uses an existing Apple Development certificate and private key on this Mac and a matching development profile for the phone and app.
+
+Run this in zsh from the repository root. Enter your [team ID](https://developer.apple.com/help/glossary/team-id), the physical iPhone’s UDID from Xcode and a unique bundle ID reserved for development. The prompts hide input and the variables expire when the subshell exits.
+
+```zsh
+(
+  set -e
+  npm run build
+  read -rs 'SLEIGH_TEAM_ID?Team ID '
+  print
+  read -rs 'SLEIGH_DEVICE_ID?iPhone UDID '
+  print
+  read -rs 'SLEIGH_BUNDLE_ID?Development bundle ID '
+  print
+  export SLEIGH_TEAM_ID SLEIGH_DEVICE_ID SLEIGH_BUNDLE_ID
+  node apps/starlight-sleigh-ios/tests/device-preview.mjs
+)
+```
+
+The `StarlightSleighPreview` scheme builds only the Release app. The command checks the connected iPhone, builds for that device and verifies the signed archive under `.nx/sleigh-preview/`. By default it does not install. Append either or both flags to the `node` line before running the block.
+
+- `--install` uses `xcrun devicectl` to install and launch the app on the selected iPhone.
+- `--provision` lets Xcode contact Apple to create or update development profiles and certificates and register the app ID and connected device. Use it only when these account changes are intended.
+
+To recheck the most recent signed archive locally, use `--verify-only` by itself with the same identifiers. It checks the signature, development entitlements, expiration, team, app ID and phone eligibility without contacting the phone or rebuilding.
+
+If Xcode reports no accounts, confirm the signed-in developer team. If it cannot enable development services, unlock the phone, confirm any trust prompts and keep the Home Screen visible. If the profile excludes the phone, check the selected team and device before repeating with `--provision`. Reuse the same development app ID for updates that retain local progress.
+
+Keep the identifiers, signing material, logs and build products private. The preview leaves the Xcode project unchanged and performs no distribution signing, upload or submission. See `apps/starlight-sleigh-ios/DeviceQualification.md` in the full checkout for hardware checks.
+
+### Review the native source before sharing
+
+Run `npm run build` and `npm run privacy` after the last edit. Inspect `git status --short --untracked-files=all` and the proposed diff, including the project file and shared schemes. The scanner checks known native paths, artwork digests, credentials and signing identifiers. Review prose, screenshots and other metadata manually. Keep signing keys, profiles, user settings, archives, logs and device captures out of the source tree. Repeat the unsigned checks in a fresh copy without local caches or signing settings. The web packaging command deliberately excludes native source.
+
 ### Preview and configure Friends
 
 `npm run dev` serves an isolated, in-memory PostgreSQL database on loopback. Use two browser profiles on the same machine to try the copied link. A phone cannot reach a loopback address. Restarting the preview removes all boards. The fixture runs the production SQL with a simulated scheduler. The standalone HTML always uses local play.
@@ -110,7 +245,7 @@ For a new Supabase project, check that the `sleigh_private` schema, `public.slei
 
 The HTTPS client in [friends.js](libs/domains/game/data-access/src/friends.js) targets the game's Supabase project. To switch projects, update the client URL, its test and the `connect-src` destination in [build.mjs](scripts/build.mjs). Host the game on an origin you trust. Other pages on that origin share browser storage.
 
-Supply the project's [public browser key](https://supabase.com/docs/guides/getting-started/api-keys) as `SLEIGH_PUBLISHABLE_KEY` for `npm run check`, `npm run privacy` and `npm run package`. Only the hosted page receives it. An unset key produces a local-only static build. The Pages workflow requires the same public repository variable. Never supply a secret key, service role key or database password.
+Local builds and checks work without a key. To enable hosted Friends boards, supply the project's [public browser key](https://supabase.com/docs/guides/getting-started/api-keys) as `SLEIGH_PUBLISHABLE_KEY` for `npm run check`, `npm run privacy` and `npm run package`. Only the hosted page receives it. An unset key produces a local-only static build. The Pages workflow requires the same public repository variable. Never supply a secret key, service role key or database password.
 
 The database admits up to 100,000 boards and limits creation to a burst of 60 with one place restored per second. One shared counter tracks capacity. There is no polling or realtime subscription. Check database size, egress and Cron history before increasing these limits. They do not guarantee that the project will stay within its free allowance.
 
@@ -121,6 +256,7 @@ The npm workspace uses Nx to order tasks and check dependencies. Run `npx --no-i
 | Project                  | Location                           | Responsibility                                                  |
 | ------------------------ | ---------------------------------- | --------------------------------------------------------------- |
 | `starlight-sleigh`       | `apps/starlight-sleigh`            | Startup, HTML and CSS                                           |
+| `starlight-sleigh-ios`   | `apps/starlight-sleigh-ios`        | Swift app, bundled game, Game Center and simulator tests        |
 | `starlight-sleigh-e2e`   | `apps/starlight-sleigh-e2e`        | Playwright journeys, layout and art captures                    |
 | `@sleigh/feature-flight` | `libs/domains/game/feature-flight` | Input, game states, clock, title art and Web Audio              |
 | `@sleigh/data-access`    | `libs/domains/game/data-access`    | Calendar, simulated rivals and browser storage                  |

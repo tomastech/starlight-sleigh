@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
-export async function checkInstall(host) {
+export async function checkInstall(host, season, checks = {}) {
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     args: ['--enable-unsafe-swiftshader'],
@@ -11,18 +11,29 @@ export async function checkInstall(host) {
   try {
     const page = context.pages()[0]
     if (process.env.CI === 'true') context.setDefaultTimeout(90000)
+    const errors = []
+    context.on('weberror', (failure) => errors.push(failure.error().message))
+    await context.route(/^https?:/, (route) => {
+      const request = route.request()
+      if (request.method() === 'GET' && request.url().startsWith(host)) return route.continue()
+      errors.push('Unexpected PWA request for ' + request.resourceType())
+      return route.abort()
+    })
+    await context.clock.setFixedTime(season)
     await page.goto(host)
-    await checkApp(page, host)
+    await checkApp(page, host, checks)
+    assert.deepEqual(errors, [])
   } finally {
     await context.close()
   }
 }
 
-async function checkApp(page, host) {
+async function checkApp(page, host, checks) {
   const context = page.context()
   const link = page.locator('link[rel="manifest"]')
   const manifestUrl = new URL(await link.getAttribute('href'), host).href
-  const response = await context.request.get(manifestUrl)
+  assert.ok(manifestUrl.startsWith(host))
+  const response = await context.request.get(manifestUrl, { maxRedirects: 0 })
   assert.ok(response.ok())
   assert.match(response.headers()['content-type'], /^application\/manifest\+json\b/)
   const manifest = await response.json()
@@ -53,7 +64,8 @@ async function checkApp(page, host) {
   ]) {
     const url = new URL(asset.src, manifestUrl).href
     assert.ok(url.startsWith(host))
-    const result = await context.request.get(url)
+    const result = await context.request.get(url, { maxRedirects: 0 })
+    assert.ok(result.ok())
     assert.equal(result.headers()['content-type'], asset.type)
     const dimensions = await page.evaluate(async (src) => {
       const image = new Image()
@@ -77,6 +89,7 @@ async function checkApp(page, host) {
   const { installabilityErrors } = await devtools.send('Page.getInstallabilityErrors')
   assert.deepEqual(installabilityErrors, [])
   await devtools.detach()
+  await checks.online?.(page, host)
   await context.setOffline(true)
   try {
     const fresh = await context.newPage()
@@ -90,11 +103,14 @@ async function checkApp(page, host) {
       assert.equal(type, 'image/png')
     }
     await fresh.waitForSelector('#game[data-mode="title"]')
+    await checks.offline?.(fresh)
     await fresh.tap('#start')
     await fresh.waitForSelector('#game[data-mode="run"]')
+    await fresh.waitForFunction(() => document.querySelector('#passport span').textContent === '1')
     const again = await fresh.goto(host + 'index.html')
     assert.ok(again.fromServiceWorker())
     await fresh.waitForSelector('#game[data-mode="title"]')
+    assert.equal(await fresh.textContent('#passport span'), '1')
     await fresh.close()
   } finally {
     await context.setOffline(false)

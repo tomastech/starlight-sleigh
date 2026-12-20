@@ -54,6 +54,10 @@ const reviewedMedia = new Map([
   ['media/starlight-sleigh.jpg', '3fb8c1ae8e737ee70048179bbdd354ee37cb5ee1a2933761f4b235d731d1c21b'],
 ])
 
+const fastPath = (name) => '.umpire/fast-paths/' + name + '.json'
+const nativePaths = new Set(
+  ['replay', 'ios', 'career', 'detail', 'bench', 'parity', 'review'].map(fastPath),
+)
 const rootFiles = [
   'scripts/Information.json',
   ...reviewedMedia.keys(),
@@ -65,6 +69,7 @@ const rootFiles = [
   '.prettierrc.json',
   '.umpire/config.json',
   '.umpire/project.md',
+  ...['rules', 'web', 'site', 'friends', 'scene', 'packages'].map(fastPath),
   'AGENTS.md',
   'LICENSE',
   'README.md',
@@ -94,6 +99,81 @@ const localOnly = new Set([
   'Starlight-Sleigh-Social.zip',
 ])
 
+const iosRoot = 'apps/starlight-sleigh-ios/'
+const iosArt = new Map([
+  [iosRoot + 'src/LaunchTitle.png', '08594ca38381331426f33fe58a77b74fea8145e70771a18ca2881045cc0a140a'],
+  [
+    iosRoot + 'src/Assets.xcassets/AppIcon.appiconset/AppIcon.png',
+    'b4fb2741b26e8e4ac8fe13c89a1b20dd2521dcf9d67407108ddf022e275258a5',
+  ],
+  [iosRoot + 'src/LaunchPhone.jpg', '144afaf391ea7cb472ef483ea7ef2c39e45423f2190c6638a117aa5679d6ab0e'],
+  [iosRoot + 'src/LaunchWide.jpg', 'c6eec42b4de98f9623c24e21d5aabe2216383f68093ffd51c0ec37a8e722ca01'],
+  [iosRoot + 'src/LaunchTablet.jpg', '6bf2c793ffc8b2b2896e04ecd003722b58152ec825c9cefa6fd59ff36f3d4633'],
+])
+const xcodeProject = iosRoot + 'StarlightSleigh.xcodeproj/'
+const iosFiles = new Set([
+  ...nativePaths,
+  ...iosArt.keys(),
+  iosRoot + 'src/Assets.xcassets/Contents.json',
+  iosRoot + 'src/Assets.xcassets/AppIcon.appiconset/Contents.json',
+  iosRoot + 'src/LaunchScreen.storyboard',
+  iosRoot + 'src/launch-art.mjs',
+  iosRoot + 'project.json',
+  iosRoot + 'src/SleighApp.swift',
+  iosRoot + 'src/simulator.mjs',
+  iosRoot + 'src/FlightAudio.swift',
+  iosRoot + 'src/Keepsake.swift',
+  iosRoot + 'src/NativeGame.swift',
+  iosRoot + 'src/ProgressStore.swift',
+  iosRoot + 'src/native.js',
+  iosRoot + 'GameCenter.md',
+  iosRoot + 'GameCenter.json',
+  iosRoot + 'GameCenter.entitlements',
+  iosRoot + 'GameCenter.xcconfig',
+  iosRoot + 'src/Pilot.swift',
+  iosRoot + 'src/Medallion.swift',
+  iosRoot + 'src/GameCenter.swift',
+  iosRoot + 'DeviceQualification.md',
+  iosRoot + 'tests/device-build.mjs',
+  iosRoot + 'tests/device-preview.mjs',
+  iosRoot + 'tests/pacing.mjs',
+  iosRoot + 'tests/pacing.test.mjs',
+  iosRoot + 'src/Passport.swift',
+  iosRoot + 'src/FlightInformation.swift',
+  iosRoot + 'src/Earcut.txt',
+  iosRoot + 'tests/store-shots.mjs',
+  iosRoot + 'tests/store-check.mjs',
+  iosRoot + 'StoreListing.json',
+  iosRoot + 'AppStore.md',
+  iosRoot + 'src/tour.js',
+  iosRoot + 'tests/tour.mjs',
+  iosRoot + 'tests/game-center.mjs',
+  iosRoot + 'tests/accessibility.mjs',
+  iosRoot + 'tests/finale.mjs',
+  iosRoot + 'src/PrivacyInfo.xcprivacy',
+  iosRoot + 'tests/KeepsakeTests.swift',
+  iosRoot + 'tests/ProgressChecks.swift',
+  iosRoot + 'tests/native.mjs',
+  iosRoot + 'tests/FlightTests.swift',
+  iosRoot + 'tests/Parity.swift',
+  iosRoot + 'tests/replay.js',
+  iosRoot + 'tests/tapes.js',
+  iosRoot + 'tests/tapes.json',
+  iosRoot + 'tests/detail.mjs',
+  iosRoot + 'tests/flightbench.mjs',
+  iosRoot + 'tests/scenes.js',
+  iosRoot + 'tests/parity.mjs',
+  iosRoot + 'tests/frames.mjs',
+  xcodeProject + 'project.pbxproj',
+  xcodeProject + 'xcshareddata/xcschemes/StarlightSleigh.xcscheme',
+  xcodeProject + 'xcshareddata/xcschemes/StarlightSleighPreview.xcscheme',
+  xcodeProject + 'project.xcworkspace/contents.xcworkspacedata',
+])
+const xcodeUserData = new Set([
+  xcodeProject + 'xcuserdata',
+  xcodeProject + 'project.xcworkspace/xcuserdata',
+])
+
 const projectFile =
   /^(?:apps\/[\w-]+|libs\/(?:domains\/[\w-]+|shared)\/[\w-]+)\/(?:(?:package|project|tsconfig)\.json|src\/[\w.-]+\.(?:js|mjs|css|html))$/
 const script = /^scripts\/[a-z][\w.-]*\.mjs$/
@@ -106,6 +186,11 @@ const signals = [
   /sb_publishable_[\w-]{20,}/,
   /\b(?:gh[pousr]_[\w-]{30,}|github_pat_[\w-]{40,}|npm_[\w-]{30,}|AKIA[A-Z0-9]{16})\b/,
   /(?:https?|postgres(?:ql)?):\/\/[^/\s]+:[^/\s]+@/i,
+  /\b(?:DEVELOPMENT_TEAM|DevelopmentTeam|SLEIGH_TEAM_ID)\s*=\s*["']?[A-Z0-9]{10}\b/,
+  /\b[0-9a-f]{8}-[0-9a-f]{16}\b/i,
+  /\b(?:SLEIGH_DEVICE_ID|UDID)\s*=\s*["']?[0-9a-f]{40}\b/i,
+  /\bPROVISIONING_PROFILE(?:_SPECIFIER)?\s*=\s*["']?[A-Za-z0-9]/,
+  /\bApple (?:Development|Distribution):\s+[^\n]+\([A-Z0-9]{10}\)/,
 ]
 
 export function screen(name, text) {
@@ -123,32 +208,35 @@ export async function collectSources(root = '.') {
   async function visit(directory) {
     for (const entry of await readdir(join(root, directory), { withFileTypes: true })) {
       const relative = posix.join(directory, entry.name)
-      if (localOnly.has(relative) || entry.name === 'node_modules' || entry.name === '.DS_Store')
+      const ios = relative.startsWith(iosRoot) || nativePaths.has(relative)
+      if (ios) {
+        if (entry.isFile() && entry.name === '.DS_Store') continue
+        if (entry.isDirectory() && xcodeUserData.has(relative)) continue
+      } else if (localOnly.has(relative) || entry.name === 'node_modules' || entry.name === '.DS_Store')
         continue
       if (entry.isDirectory()) {
         await visit(relative)
         continue
       }
-      if (
-        !entry.isFile() ||
-        !(
-          rootFiles.includes(relative) ||
+      const allowed = ios
+        ? iosFiles.has(relative)
+        : rootFiles.includes(relative) ||
           projectFile.test(relative) ||
           script.test(relative) ||
           locale.test(relative)
-        )
-      ) {
+      if (!entry.isFile() || !allowed) {
         throw Error('Review unrecognized source path in ' + (directory || 'workspace root'))
       }
       const bytes = await readFile(join(root, relative))
-      if (reviewedMedia.has(relative)) {
-        if (createHash('sha256').update(bytes).digest('hex') !== reviewedMedia.get(relative)) {
+      const digest = (ios ? iosArt : reviewedMedia).get(relative)
+      if (digest) {
+        if (createHash('sha256').update(bytes).digest('hex') !== digest) {
           throw Error('Review changed media before publishing ' + relative)
         }
       } else {
         screen(relative, new TextDecoder('utf-8', { fatal: true }).decode(bytes))
       }
-      sources[relative] = bytes
+      if (!ios) sources[relative] = bytes
     }
   }
   await visit('')
