@@ -1,6 +1,6 @@
 # Starlight Sleigh · Race to Christmas
 
-**[Play the game](https://starlight-sleigh.tomas.tech/)** · [Watch the 24-second teaser](https://starlight-sleigh.tomas.tech/teaser.html) · [Support](https://starlight-sleigh.tomas.tech/support/) · [Privacy policy](https://starlight-sleigh.tomas.tech/privacy/) · [Download for offline play](https://github.com/tomastech/starlight-sleigh/releases/latest/download/Starlight-Sleigh.html)
+**[Play the game](https://starlight-sleigh.tomas.tech/)** · [Building Starlight Sleigh](https://tomas.tech/lab/starlight-sleigh) · [Watch the 24-second teaser](https://starlight-sleigh.tomas.tech/teaser.html) · [Support](https://starlight-sleigh.tomas.tech/support/) · [Privacy policy](https://starlight-sleigh.tomas.tech/privacy/) · [Download for offline play](https://github.com/tomastech/starlight-sleigh/releases/latest/download/Starlight-Sleigh.html)
 
 [![Santa, three kittens and a reindeer fly over a snowy village. Play Starlight Sleigh.](media/starlight-sleigh.jpg)](https://starlight-sleigh.tomas.tech/)
 
